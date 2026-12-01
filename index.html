@@ -1644,16 +1644,30 @@ async function pollServer(baseUrl, isFirst) {
   }
 }
 
+const FAKE_COUPON_CODES = new Set(['MELI10CASA', 'SHOPEEFRETE', 'TECHPRIME20', 'SHEINBR15']);
+
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function loadLocalDefaultCoupons() {
   try {
     const saved = localStorage.getItem('achadinhos_coupons');
-    if (saved) { couponsList = JSON.parse(saved); return; }
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        couponsList = parsed.filter(c => c && !FAKE_COUPON_CODES.has(String(c.codigo || '').toUpperCase()));
+        return;
+      }
+    }
   } catch {}
-  couponsList = [
-    { id: 'c1', codigo: 'MELI10CASA', loja: 'Mercado Livre', desconto: '10% OFF acima de R$ 99', nicho: 'Casa', validade: '2026-12-03' },
-    { id: 'c2', codigo: 'SHOPEEFRETE', loja: 'Shopee', desconto: 'Frete Grátis + R$ 15 OFF', nicho: 'Femininos', validade: '2026-12-02' },
-    { id: 'c3', codigo: 'TECHPRIME20', loja: 'Amazon', desconto: 'R$ 20 OFF Hardware & Tech', nicho: 'Gamer', validade: '2026-12-07' }
-  ];
+  // Nunca inventa cupons fora do Modo DEMO: mural fica vazio até cadastrar cupons reais
+  couponsList = [];
 }
 
 // ============================================================================
@@ -1723,11 +1737,11 @@ function refreshHUD() {
       const cls = e.status === 'erro' ? 'err' : e.origem === 'DEMO' ? 'demo' : 'ok';
       return `<div class="feed-item ${cls}">
         <div class="feed-meta">
-          <span><b>${hhmm}</b> • ${ag ? ag.name : e.agente}</span>
-          <span>${e.nicho || ''}${e.loja ? ' • ' + e.loja : ''}</span>
+          <span><b>${esc(hhmm)}</b> • ${esc(ag ? ag.name : e.agente)}</span>
+          <span>${esc(e.nicho || '')}${e.loja ? ' • ' + esc(e.loja) : ''}</span>
         </div>
-        <div class="feed-title">${e.detalhe || e.acao}</div>
-        ${e.produto ? `<div class="feed-sub">📦 ${e.produto} ${e.preco ? '(' + e.preco + ')' : ''}</div>` : ''}
+        <div class="feed-title">${esc(e.detalhe || e.acao)}</div>
+        ${e.produto ? `<div class="feed-sub">📦 ${esc(e.produto)} ${e.preco ? '(' + esc(e.preco) + ')' : ''}</div>` : ''}
       </div>`;
     }).join('');
   }
@@ -1745,17 +1759,17 @@ function refreshHUD() {
   const sortedNichos = Object.entries(nichoMap).sort((a, b) => b[1] - a[1]);
   document.getElementById('nichoRanking').innerHTML = sortedNichos.map(([k, v]) => `
     <div class="rank-row">
-      <div class="rank-head"><span><b>${k}</b></span><span>${v} oferta(s) ${useToday ? 'hoje' : '(24h)'}</span></div>
-      <div class="bar-bg"><div class="bar-fill" style="width:${Math.round((v / maxN) * 100)}%;background:${NICHO_COLORS[k] || '#38bdf8'}"></div></div>
+      <div class="rank-head"><span><b>${esc(k)}</b></span><span>${Number(v) || 0} oferta(s) ${useToday ? 'hoje' : '(24h)'}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(((Number(v) || 0) / maxN) * 100)}%;background:${NICHO_COLORS[k] || '#38bdf8'}"></div></div>
     </div>
   `).join('');
 
   // Ranking de Lojas
   const maxL = Math.max(1, ...Object.values(lojaMap));
   document.getElementById('lojaRanking').innerHTML = STORES_LIST.map(st => {
-    const v = lojaMap[st.name] || 0;
+    const v = Number(lojaMap[st.name]) || 0;
     return `<div class="rank-row">
-      <div class="rank-head"><span>${st.name}${st.soon ? ' <i style="color:#94a3b8">(em breve)</i>' : ''}</span><span>${v}</span></div>
+      <div class="rank-head"><span>${esc(st.name)}${st.soon ? ' <i style="color:#94a3b8">(em breve)</i>' : ''}</span><span>${v}</span></div>
       <div class="bar-bg"><div class="bar-fill" style="width:${Math.round((v / maxL) * 100)}%;background:${st.color}"></div></div>
     </div>`;
   }).join('');
@@ -1769,7 +1783,7 @@ function renderCoupons() {
   const todayMs = new Date(todayIso + 'T00:00:00').getTime();
 
   if (!couponsList.length) {
-    el.innerHTML = `<div class="card" style="font-size:11px;color:#94a3b8;">Nenhum cupom fixado no mural ainda.</div>`;
+    el.innerHTML = `<div class="card" style="font-size:11px;color:#94a3b8;">Nenhum cupom real cadastrado no mural ainda.</div>`;
     return;
   }
 
@@ -1778,18 +1792,32 @@ function renderCoupons() {
     const expMs = new Date((c.validade || todayIso) + 'T00:00:00').getTime();
     const diffDays = Math.ceil((expMs - todayMs) / 86400000);
     const isUrgent = diffDays < 3;
-    const expLabel = diffDays < 0 ? '❌ VENCIDO!' : diffDays === 0 ? '🚨 VENCE HOJE! CORRE!' : diffDays === 1 ? '🔥 VENCE AMANHÃ!' : `⏳ Vence em ${diffDays} dias (${c.validade})`;
+    const expLabel = diffDays < 0 ? '❌ VENCIDO!' : diffDays === 0 ? '🚨 VENCE HOJE! CORRE!' : diffDays === 1 ? '🔥 VENCE AMANHÃ!' : `⏳ Vence em ${diffDays} dias (${c.validade || ''})`;
     return `<div class="coupon-card ${isUrgent ? 'urgent' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <span class="coupon-code" onclick="navigator.clipboard?.writeText('${c.codigo}')" title="Clique para copiar">${c.codigo}</span>
-        <button class="btn" style="padding:2px 6px;" onclick="deleteCoupon('${c.id}')">🗑️</button>
+        <span class="coupon-code" data-copy-code="${esc(c.codigo)}" title="Clique para copiar">${esc(c.codigo)}</span>
+        <button class="btn" style="padding:2px 6px;" data-delete-coupon="${esc(c.id)}">🗑️</button>
       </div>
-      <div style="color:#fff;font-weight:700;">${c.desconto}</div>
-      <div style="color:#94a3b8;font-size:10px;">🛍️ ${c.loja} • 📂 ${c.nicho}</div>
-      <div class="coupon-exp ${isUrgent ? 'urgent' : 'ok'}">${expLabel}</div>
+      <div style="color:#fff;font-weight:700;">${esc(c.desconto)}</div>
+      <div style="color:#94a3b8;font-size:10px;">🛍️ ${esc(c.loja)} • 📂 ${esc(c.nicho)}</div>
+      <div class="coupon-exp ${isUrgent ? 'urgent' : 'ok'}">${esc(expLabel)}</div>
     </div>`;
   }).join('');
 }
+
+document.getElementById('couponsList').addEventListener('click', (e) => {
+  const copyEl = e.target.closest('[data-copy-code]');
+  if (copyEl) {
+    const code = copyEl.dataset.copyCode || '';
+    if (code) navigator.clipboard?.writeText(code).catch(() => {});
+    return;
+  }
+  const delBtn = e.target.closest('[data-delete-coupon]');
+  if (delBtn) {
+    const id = delBtn.dataset.deleteCoupon || '';
+    if (id) deleteCoupon(id);
+  }
+});
 
 async function saveCoupons() {
   try { localStorage.setItem('achadinhos_coupons', JSON.stringify(couponsList)); } catch {}
@@ -1981,13 +2009,13 @@ function openAlertsModal() {
     return `<div class="card" style="border-color:${isErr ? '#ef4444' : isMiss ? '#eab308' : '#2c3d63'};">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:13px;font-weight:900;color:#fff;">${isErr ? '🔴' : isMiss ? '🟡' : '🟢'} ${ag.name} <span style="color:#7dd3fc;font-weight:700;">— ${ag.role}</span></div>
-          <div style="font-size:11px;color:${isErr ? '#fca5a5' : '#cbd5e1'};margin-top:3px;">${lastErr || 'Sem ocorrências'}</div>
+          <div style="font-size:13px;font-weight:900;color:#fff;">${isErr ? '🔴' : isMiss ? '🟡' : '🟢'} ${esc(ag.name)} <span style="color:#7dd3fc;font-weight:700;">— ${esc(ag.role)}</span></div>
+          <div style="font-size:11px;color:${isErr ? '#fca5a5' : '#cbd5e1'};margin-top:3px;">${esc(lastErr || 'Sem ocorrências')}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-warn" onclick="resetAgentOneClick('${ag.id}', false)">🔄 Resetar (1 Clique)</button>
-          <button class="btn btn-accent" onclick="resetAgentOneClick('${ag.id}', true)">🚀 Re-disparar Nuvem</button>
-          <button class="btn" onclick="closeModal('alertsModal');openAgentModal(agentsById['${ag.id}'])">📄 Ficha</button>
+          <button class="btn btn-warn" data-reset-agent="${esc(ag.id)}" data-retrigger="0">🔄 Resetar (1 Clique)</button>
+          <button class="btn btn-accent" data-reset-agent="${esc(ag.id)}" data-retrigger="1">🚀 Re-disparar Nuvem</button>
+          <button class="btn" data-open-agent="${esc(ag.id)}">📄 Ficha</button>
         </div>
       </div>
     </div>`;
@@ -1995,6 +2023,24 @@ function openAlertsModal() {
 
   document.getElementById('alertsModal').classList.add('open');
 }
+
+document.getElementById('alertsModalBody').addEventListener('click', (e) => {
+  const resetBtn = e.target.closest('[data-reset-agent]');
+  if (resetBtn) {
+    const id = resetBtn.dataset.resetAgent;
+    const retrigger = resetBtn.dataset.retrigger === '1';
+    if (id) resetAgentOneClick(id, retrigger);
+    return;
+  }
+  const openBtn = e.target.closest('[data-open-agent]');
+  if (openBtn) {
+    const ag = agentsById[openBtn.dataset.openAgent];
+    if (ag) {
+      closeModal('alertsModal');
+      openAgentModal(ag);
+    }
+  }
+});
 
 document.getElementById('healthBadge').addEventListener('click', openAlertsModal);
 window.resetAgentOneClick = resetAgentOneClick;
