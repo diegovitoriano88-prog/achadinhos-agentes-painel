@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Achadinhos" />
+<meta name="theme-color" content="#0b1020" />
+<title>🏢 Achadinhos - Agentes | Escritório 16-bit Ao Vivo</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131b2e;
+    --panel-2: #1a2540;
+    --border: #2c3d63;
+    --border-bright: #4a639b;
+    --text: #eef4ff;
+    --muted: #8fa3c9;
+    --green: #22c55e;
+    --yellow: #facc15;
+    --red: #ef4444;
+    --cyan: #38bdf8;
+    --purple: #a855f7;
+    --pink: #f472b6;
+    --orange: #fb923c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: 'Courier New', Consolas, monospace;
+    overflow: hidden;
+    user-select: none;
+  }
+  #app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+  }
+
+  /* ===== BARRA SUPERIOR (HUD) ===== */
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 12px;
+    background: linear-gradient(180deg, #17213a 0%, #10182b 100%);
+    border-bottom: 3px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    z-index: 20;
+  }
+  .brand-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand-title {
+    font-size: 16px; font-weight: 900; letter-spacing: 0.6px;
+    color: #fff; text-shadow: 2px 2px 0 #090d1a;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+    border: 2px solid rgba(255,255,255,0.18);
+    text-transform: uppercase;
+  }
+  .badge-real { background: #14532d; color: #86efac; border-color: #22c55e; }
+  .badge-demo {
+    background: #7c2d12; color: #fde047; border-color: #facc15;
+    animation: pulseBadge 1.4s infinite;
+  }
+  .badge-ok { background: #0f3d26; color: #4ade80; border-color: #22c55e; }
+  .badge-warn { background: #422006; color: #facc15; border-color: #eab308; }
+  .badge-err { background: #450a0a; color: #fca5a5; border-color: #ef4444; animation: pulseBadge 0.8s infinite; }
+
+  @keyframes pulseBadge {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.78; transform: scale(1.03); }
+  }
+
+  .kpi-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kpi-pill {
+    background: var(--panel-2); border: 2px solid var(--border);
+    border-radius: 4px; padding: 3px 9px; font-size: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .kpi-pill strong { color: #facc15; font-size: 13px; }
+  .clock-box {
+    background: #090e1c; border: 2px solid var(--border-bright);
+    padding: 3px 9px; border-radius: 4px; font-size: 12px; font-weight: 800; color: #7dd3fc;
+  }
+
+  .toolbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel-2); color: var(--text);
+    border: 2px solid var(--border-bright); border-radius: 4px;
+    padding: 4px 9px; font-family: inherit; font-size: 11px; font-weight: 800;
+    cursor: pointer; transition: transform 0.08s, background 0.12s;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn:hover { background: #26365c; }
+  .btn:active { transform: translateY(1px); }
+  .btn-accent { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+  .btn-accent:hover { background: #2563eb; }
+  .btn-warn { background: #78350f; border-color: #f59e0b; color: #fef3c7; }
+  .btn-green { background: #166534; border-color: #4ade80; color: #dcfce7; }
+
+  /* ===== CONTEÚDO PRINCIPAL ===== */
+  .workspace {
+    display: flex; flex: 1; min-height: 0; position: relative;
+  }
+  .stage-wrap {
+    flex: 1; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #151f38 0%, #090e1b 100%);
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+    cursor: grab;
+  }
+  .stage-wrap:active { cursor: grabbing; }
+
+  canvas#officeCanvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.75), 0 0 0 4px #243356;
+    border-radius: 4px;
+    transform-origin: center center;
+  }
+
+  /* Selo gigante flutuante de MODO DEMO quando ativo */
+  #demoWatermark {
+    position: absolute; top: 12px; left: 12px; z-index: 15;
+    background: rgba(124, 45, 18, 0.94); color: #fde047;
+    border: 3px solid #facc15; border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: 900;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    display: none; pointer-events: none;
+  }
+
+  /* Controles de zoom flutuantes */
+  .canvas-controls {
+    position: absolute; bottom: 12px; left: 12px; z-index: 15;
+    display: flex; gap: 5px; align-items: center;
+    background: rgba(11, 16, 32, 0.85); padding: 5px;
+    border: 2px solid var(--border); border-radius: 6px;
+  }
+  .store-bar {
+    position: absolute; bottom: 12px; right: 12px; z-index: 14;
+    display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 560px;
+    background: rgba(11, 16, 32, 0.88); padding: 5px 8px;
+    border: 2px solid var(--border); border-radius: 6px; font-size: 10px;
+  }
+  .store-chip {
+    padding: 2px 6px; border-radius: 3px; background: #18233d;
+    border: 1px solid #324773; color: #dbeafe; white-space: nowrap;
+  }
+  .store-chip.soon { opacity: 0.6; border-style: dashed; color: #94a3b8; }
+
+  /* ===== PAINEL LATERAL (FEED / PLACAR / CUPONS) ===== */
+  .sidebar {
+    width: 345px; max-width: 92vw;
+    background: var(--panel); border-left: 3px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0; z-index: 18;
+  }
+  .tv-mode .sidebar { display: none; }
+  .tv-mode .topbar { padding: 6px 10px; }
+
+  .tabs {
+    display: flex; border-bottom: 2px solid var(--border); background: #0f1628;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px 6px; background: transparent; color: var(--muted);
+    border: none; border-bottom: 3px solid transparent;
+    font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .tab-btn.active {
+    color: #fff; background: var(--panel); border-bottom-color: var(--cyan);
+  }
+  .tab-pane {
+    display: none; flex: 1; overflow-y: auto; padding: 10px;
+    flex-direction: column; gap: 8px;
+  }
+  .tab-pane.active { display: flex; }
+
+  /* Feed estilo chat */
+  .feed-item {
+    background: var(--panel-2); border: 2px solid var(--border);
+    border-left: 4px solid var(--cyan); border-radius: 4px;
+    padding: 7px 9px; font-size: 11px; line-height: 1.4;
+  }
+  .feed-item.err { border-left-color: var(--red); background: #2a1218; }
+  .feed-item.ok { border-left-color: var(--green); }
+  .feed-item.demo { border-left-color: var(--yellow); }
+  .feed-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-bottom: 3px; }
+  .feed-title { color: #fff; font-weight: 700; }
+  .feed-sub { color: #cbd5e1; font-size: 10px; margin-top: 2px; word-break: break-word; }
+
+  /* Placar & Ranking */
+  .card {
+    background: var(--panel-2); border: 2px solid var(--border);
+    border-radius: 5px; padding: 10px;
+  }
+  .card h3 {
+    margin: 0 0 8px 0; font-size: 12px; color: #facc15;
+    display: flex; align-items: center; gap: 6px; text-transform: uppercase;
+  }
+  .mvp-box {
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #251d0d 0%, #1a2540 100%);
+    border: 2px solid #eab308; border-radius: 6px; padding: 9px;
+  }
+  .rank-row { margin-bottom: 7px; font-size: 11px; }
+  .rank-head { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .bar-bg { width: 100%; height: 10px; background: #0c1324; border: 1px solid #304269; border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.35s ease; }
+
+  /* Mural de Cupons */
+  .coupon-card {
+    background: #17233d; border: 2px solid var(--border-bright);
+    border-radius: 5px; padding: 8px 10px; font-size: 11px;
+    position: relative;
+  }
+  .coupon-card.urgent {
+    border-color: #ef4444; background: #2d141c;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+  }
+  .coupon-code {
+    display: inline-block; background: #0b1020; border: 1px dashed #facc15;
+    color: #fde047; padding: 2px 7px; font-weight: 900; font-size: 12px;
+    border-radius: 3px; cursor: pointer;
+  }
+  .coupon-exp { font-size: 10px; font-weight: 800; margin-top: 4px; }
+  .coupon-exp.urgent { color: #fca5a5; }
+  .coupon-exp.ok { color: #86efac; }
+
+  /* Ficha do Funcionário & Modais */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 7, 15, 0.76);
+    display: none; align-items: center; justify-content: center;
+    z-index: 50; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 470px; max-width: 100%; max-height: 90vh; overflow-y: auto;
+    background: #131c33; border: 3px solid var(--border-bright);
+    border-radius: 8px; padding: 16px;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.8);
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .portrait-row { display: flex; align-items: center; gap: 12px; }
+  .portrait-canvas {
+    width: 64px; height: 64px; image-rendering: pixelated;
+    background: #0b1020; border: 2px solid var(--border-bright); border-radius: 6px;
+  }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; font-size: 11px; }
+  .field-box { background: #0d1527; border: 1px solid var(--border); padding: 7px; border-radius: 4px; }
+  .field-label { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+  .field-val { color: #fff; font-weight: 700; word-break: break-word; }
+
+  textarea.summary-box {
+    width: 100%; height: 240px; background: #0a0f1d; color: #e2e8f0;
+    border: 2px solid var(--border); border-radius: 4px; padding: 10px;
+    font-family: inherit; font-size: 12px; resize: vertical;
+  }
+  input.retro-inp, select.retro-inp {
+    width: 100%; background: #0a0f1d; color: #fff; border: 2px solid var(--border);
+    padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; margin-bottom: 6px;
+  }
+
+  /* Responsivo Mobile */
+  @media (max-width: 900px) {
+    .workspace { flex-direction: column; }
+    .stage-wrap { min-height: 54vh; }
+    .sidebar { width: 100%; max-width: 100%; height: 42vh; border-left: none; border-top: 3px solid var(--border); }
+    .store-bar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-title">🏢 ACHADINHOS - AGENTES</div>
+      <span id="modeBadge" class="badge badge-demo">● DEMO</span>
+      <button id="healthBadge" class="badge badge-ok" style="cursor:pointer;font-family:inherit;" title="Clique para ver qual agente está com erro e resetar com 1 clique">🟢 TUDO RODANDO</button>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="clock-box" id="fortalezaClock">🕒 --:--:-- (Fortaleza)</div>
+      <div class="kpi-pill">📦 Hoje: <strong id="kpiToday">0</strong></div>
+      <div class="kpi-pill">⏱️ 24h: <strong id="kpi24h">0</strong></div>
+      <div class="kpi-pill">
+        😴 Alerta sumido:
+        <select id="silenceThreshold" style="background:#0b1020;color:#fde047;border:1px solid #3b5080;font-family:inherit;font-size:11px;border-radius:3px;">
+          <option value="30">30m</option>
+          <option value="60">1h</option>
+          <option value="180" selected>3h</option>
+          <option value="360">6h</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button class="btn" id="btnModeToggle" title="Alternar entre Modo Real e Modo Demonstração">🧪 Modo DEMO</button>
+      <button class="btn" id="btnLighting" title="Alternar iluminação (Real Fortaleza / Dia / Noite)">🌓 Luz: Real</button>
+      <button class="btn" id="btnSound" title="Ativar ou silenciar sons 8-bit">🔇 Som 8-bit</button>
+      <button class="btn btn-green" id="btnSummary">📋 Expediente de Hoje</button>
+      <button class="btn btn-accent" id="btnTvMode">📺 Modo TV</button>
+    </div>
+  </header>
+
+  <!-- ÁREA DO ESCRITÓRIO + PAINEL LATERAL -->
+  <main class="workspace">
+    <section class="stage-wrap" id="stageWrap">
+      <div id="demoWatermark">⚠️ MODO DEMONSTRAÇÃO (DEMO) — Eventos simulados</div>
+      <canvas id="officeCanvas" width="704" height="416"></canvas>
+
+      <div class="canvas-controls">
+        <button class="btn" id="btnZoomOut">➖</button>
+        <button class="btn" id="btnZoomReset">🎯 100%</button>
+        <button class="btn" id="btnZoomIn">➕</button>
+        <span style="font-size:10px;color:#94a3b8;padding:0 4px;">Clique em qualquer funcionário para ver a ficha</span>
+      </div>
+
+      <div class="store-bar" id="storeBar"></div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="feed">💬 Feed Ao Vivo</button>
+        <button class="tab-btn" data-tab="ranking">🏆 Placar</button>
+        <button class="tab-btn" data-tab="coupons">🎟️ Cupons</button>
+      </div>
+
+      <!-- TAB 1: FEED AO VIVO -->
+      <div class="tab-pane active" id="tab-feed">
+        <div id="feedList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+
+      <!-- TAB 2: PLACAR & RANKING -->
+      <div class="tab-pane" id="tab-ranking">
+        <div class="card">
+          <h3>🏆 Funcionário do Dia</h3>
+          <div class="mvp-box" id="mvpBox">
+            <canvas id="trophyCanvas" width="32" height="32" style="width:44px;height:44px;image-rendering:pixelated;"></canvas>
+            <div>
+              <div id="mvpName" style="font-weight:900;font-size:14px;color:#fde047;">Calculando...</div>
+              <div id="mvpSub" style="font-size:11px;color:#cbd5e1;">Aguardando envios do dia</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📊 Ranking de Nichos</h3>
+          <div id="nichoRanking"></div>
+        </div>
+
+        <div class="card">
+          <h3>🛍️ Ofertas por Loja Afiliada</h3>
+          <div id="lojaRanking"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MURAL DE CUPONS -->
+      <div class="tab-pane" id="tab-coupons">
+        <div class="card">
+          <h3>➕ Novo Cupom</h3>
+          <input class="retro-inp" id="cupCode" placeholder="Código (ex: MELI15OFF)" />
+          <div style="display:flex;gap:5px;">
+            <select class="retro-inp" id="cupLoja">
+              <option>Mercado Livre</option><option>Shopee</option><option>Amazon</option>
+              <option>Shein</option><option>AliExpress</option><option>Netshoes</option>
+              <option>TikTok Shop</option><option>Magalu (em breve)</option>
+            </select>
+            <select class="retro-inp" id="cupNicho">
+              <option>Casa</option><option>Femininos</option><option>Pet</option>
+              <option>Obra</option><option>Kids</option><option>Gamer</option><option>Geral</option>
+            </select>
+          </div>
+          <input class="retro-inp" id="cupDesc" placeholder="Desconto (ex: 15% OFF acima de R$ 80)" />
+          <input class="retro-inp" id="cupDate" type="date" />
+          <button class="btn btn-green" id="btnAddCoupon" style="width:100%;justify-content:center;">📌 Fixar no Mural</button>
+        </div>
+        <div id="couponsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- MODAL: FICHA DO FUNCIONÁRIO -->
+<div class="modal-backdrop" id="agentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="portrait-row">
+        <canvas class="portrait-canvas" id="modalPortrait" width="16" height="16"></canvas>
+        <div>
+          <div id="modalAgentName" style="font-size:16px;font-weight:900;color:#fff;"></div>
+          <div id="modalAgentRole" style="font-size:12px;color:#7dd3fc;"></div>
+        </div>
+      </div>
+      <button class="btn" onclick="closeModal('agentModal')">✖</button>
+    </div>
+    <div id="modalAgentStatus" style="margin-bottom:10px;"></div>
+    <div class="field-box" style="margin-bottom:8px;">
+      <div class="field-label">O que faz na empresa</div>
+      <div class="field-val" id="modalAgentDesc"></div>
+    </div>
+    <div class="field-grid">
+      <div class="field-box"><div class="field-label">Sala / Setor</div><div class="field-val" id="modalAgentRoom"></div></div>
+      <div class="field-box"><div class="field-label">Expediente (Fortaleza)</div><div class="field-val" id="modalAgentHours"></div></div>
+      <div class="field-box"><div class="field-label">Ações Hoje / Total</div><div class="field-val" id="modalAgentCounts"></div></div>
+      <div class="field-box"><div class="field-label">Última Ação</div><div class="field-val" id="modalAgentLast"></div></div>
+      <div class="field-box"><div class="field-label">Fontes Monitoradas</div><div class="field-val" id="modalAgentSources"></div></div>
+      <div class="field-box"><div class="field-label">Destinos (Grupos/Canais)</div><div class="field-val" id="modalAgentDest"></div></div>
+    </div>
+    <div class="field-box">
+      <div class="field-label">Erros Recentes</div>
+      <div class="field-val" id="modalAgentErrors" style="font-size:11px;color:#fca5a5;"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end;">
+      <button class="btn btn-warn" id="btnModalResetOnly">🔄 Resetar Agente (1 Clique)</button>
+      <button class="btn btn-accent" id="btnModalResetCloud">🚀 Resetar + Re-disparar na Nuvem</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CENTRAL DE ALERTAS & RESET 1-CLIQUE -->
+<div class="modal-backdrop" id="alertsModal">
+  <div class="modal" style="width:520px;">
+    <div class="modal-header">
+      <div style="font-size:15px;font-weight:900;color:#fca5a5;">🚨 Central de Alertas & Reset Rápido</div>
+      <button class="btn" onclick="closeModal('alertsModal')">✖</button>
+    </div>
+    <div id="alertsModalBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+</div>
+
+<!-- MODAL: EXPEDIENTE DE HOJE -->
+<div class="modal-backdrop" id="summaryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div style="font-size:15px;font-weight:900;color:#fde047;">📋 Expediente de Hoje — Resumo</div>
+      <button class="btn" onclick="closeModal('summaryModal')">✖</button>
+    </div>
+    <textarea class="summary-box" id="summaryText" readonly></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+      <button class="btn btn-green" id="btnCopySummary">📋 Copiar Resumo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. CONFIGURAÇÃO CENTRAL DOS FUNCIONÁRIOS (Fácil de editar e adicionar novos!)
+// ============================================================================
+const AGENTS_CONFIG = [
+  {
+    id: 'diego',
+    name: 'Diego',
+    role: 'CEO & Fundador',
+    room: 'ceo',
+    roomLabel: 'Sala do CEO',
+    nicho: 'Geral',
+    shirt: '#1e3a8a', pants: '#0f172a', skin: '#f1c29b', hair: '#1e1b18',
+    accessory: 'ceo_glasses',
+    deskTile: { x: 4, y: 4 },
+    workStart: 0, workEnd: 24,
+    eventSource: 'Visão executiva consolidada',
+    sources: 'Todos os relatórios, placares e alertas',
+    destinations: 'Comunidade 🛒 Achados & Ofertas + Discord Gamer',
+    description: 'Comanda a Achadinhos - Agentes, acompanha metas do dia, cupons e celebra recordes da equipe.'
+  },
+  {
+    id: 'charlilce',
+    name: 'Charlilce',
+    role: 'Analista de Monitoramento',
+    room: 'monitoramento',
+    roomLabel: 'Sala de Monitoramento',
+    nicho: 'Geral',
+    shirt: '#06b6d4', pants: '#1e293b', skin: '#f3c6a5', hair: '#4a2511',
+    accessory: 'glasses_lupa',
+    deskTile: { x: 16, y: 4 },
+    workStart: 6, workEnd: 22,
+    eventSource: 'events.jsonl + BuboFlow Cloud + buscas das lojas',
+    sources: 'Grupos Telegram monitorados, APIs ML, Shopee, Amazon e Shein',
+    destinations: 'Encaminha ofertas quentes para o Zeca Conversor',
+    description: 'Fica de olho nos telões de monitoramento caçando ofertas relâmpago e quedas de preço o dia inteiro.'
+  },
+  {
+    id: 'nuvinho',
+    name: 'Nuvinho',
+    role: 'Engenheiro Cloud 24/7 & Sentinela',
+    room: 'monitoramento',
+    roomLabel: 'Sala de Monitoramento',
+    nicho: 'Geral',
+    shirt: '#3b82f6', pants: '#1e1b4b', skin: '#f5d0b5', hair: '#93c5fd',
+    accessory: 'visor',
+    deskTile: { x: 22, y: 4 },
+    workStart: 0, workEnd: 24,
+    eventSource: 'GitHub Actions API + Watchdog CDP',
+    sources: 'Workflows GitHub Actions 24/7 e pacote Cloud VPS',
+    destinations: 'Mantém todos os robôs rodando mesmo com o PC desligado',
+    description: 'Vigilia 24h os servidores da nuvem no GitHub Actions, reconecta WebSockets e protege a infraestrutura.'
+  },
+  {
+    id: 'zeca',
+    name: 'Zeca Conversor',
+    role: 'Especialista em Links de Afiliado',
+    room: 'conversao',
+    roomLabel: 'Mesa de Conversão de Links',
+    nicho: 'Geral',
+    shirt: '#f59e0b', pants: '#334155', skin: '#e0a97d', hair: '#271c19',
+    accessory: 'cap_backwards',
+    deskTile: { x: 35, y: 4 },
+    workStart: 6, workEnd: 22,
+    eventSource: 'events.jsonl + execucoes.log',
+    sources: 'Links brutos de ofertas encontradas pela Charlilce',
+    destinations: 'Links rastreados (ML, Shopee, Amazon, Shein) + Trava Anti-Repetição',
+    description: 'Opera a Máquina Carimbadora que transforma ofertas nos seus links oficiais de afiliado e barra repetições.'
+  },
+  {
+    id: 'geraldo',
+    name: 'Seu Geraldo',
+    role: 'Gerente Casa & Organização',
+    room: 'casa',
+    roomLabel: 'Setor Casa',
+    nicho: 'Casa',
+    shirt: '#ea580c', pants: '#3f3f46', skin: '#e6b18a', hair: '#9ca3af',
+    accessory: 'clipboard',
+    deskTile: { x: 4, y: 12 },
+    workStart: 7, workEnd: 21,
+    eventSource: 'events.jsonl + execucoes.log + cloud_dispatcher',
+    sources: 'Mercado Livre, Shopee e Amazon (Cozinha & Organização)',
+    destinations: '🔥 OFERTAS Casa & Organização + Telegram @ofertascasaedeco',
+    description: 'Seleciona air fryers, panelas, potes herméticos e utilidades para deixar a casa impecável gastando pouco.'
+  },
+  {
+    id: 'lucia',
+    name: 'Lúcia Glamour',
+    role: 'Gerente do Setor Femininos',
+    room: 'femininos',
+    roomLabel: 'Setor Femininos',
+    nicho: 'Femininos',
+    shirt: '#ec4899', pants: '#4c1d95', skin: '#f6cab0', hair: '#5c2c16',
+    accessory: 'bow',
+    deskTile: { x: 18, y: 12 },
+    workStart: 6, workEnd: 22,
+    eventSource: 'events.jsonl + execucoes.log + cloud_dispatcher',
+    sources: 'Mercado Livre, Shopee, Amazon e SHEIN KOC',
+    destinations: '🌸 Achadinhos Femininos 💄 (Janela estendida 06h–22h)',
+    description: 'Cuida de skincare, maquiagem, bolsas e moda feminina — primeira a chegar (06h) e última a sair (22h)!'
+  },
+  {
+    id: 'eva',
+    name: 'Garota Eva',
+    role: 'Gerente do Setor Pet',
+    room: 'pet',
+    roomLabel: 'Setor Pet',
+    nicho: 'Pet',
+    shirt: '#14b8a6', pants: '#1e3a5f', skin: '#f1c29b', hair: '#6b3e26',
+    accessory: 'paw_badge',
+    deskTile: { x: 32, y: 12 },
+    workStart: 7, workEnd: 21,
+    eventSource: 'events.jsonl + execucoes.log + cloud_dispatcher',
+    sources: 'Mercado Livre, Shopee e Amazon (Linha Pet)',
+    destinations: '🐾 Achados Pet | Ofertas do Dia',
+    description: 'Garante os melhores preços em rações, tapetes higiênicos, fontes para gatos e caminhas confortáveis.'
+  },
+  {
+    id: 'tiao',
+    name: 'Mestre Tião',
+    role: 'Gerente da Obra & Ferramentas',
+    room: 'obra',
+    roomLabel: 'Setor Obra',
+    nicho: 'Obra',
+    shirt: '#2563eb', pants: '#1e293b', skin: '#d89b72', hair: '#3b2f2f',
+    accessory: 'hardhat',
+    deskTile: { x: 4, y: 17 },
+    workStart: 7, workEnd: 21,
+    eventSource: 'events.jsonl + execucoes.log + cloud_dispatcher',
+    sources: 'Mercado Livre, Shopee e Amazon (Ferramentas & Obra)',
+    destinations: '🛠️ Achados da Obra | Ofertas',
+    description: 'Especialista em parafusadeiras, níveis a laser, maletas de ferramentas e equipamentos com preço de atacado.'
+  },
+  {
+    id: 'isis',
+    name: 'Garota Ísis',
+    role: 'Gerente do Setor Kids',
+    room: 'kids',
+    roomLabel: 'Setor Kids',
+    nicho: 'Kids',
+    shirt: '#eab308', pants: '#2563eb', skin: '#f4c7a6', hair: '#3d2213',
+    accessory: 'headband',
+    deskTile: { x: 18, y: 17 },
+    workStart: 7, workEnd: 21,
+    eventSource: 'events.jsonl + execucoes.log + cloud_dispatcher',
+    sources: 'Mercado Livre, Shopee, Amazon e SHEIN KOC (Infantil)',
+    destinations: '🧸 Achados Kids | Ofertas',
+    description: 'Curadora de brinquedos educativos, fraldas, roupinhas infantis e itens para meninas com filtro rigoroso.'
+  },
+  {
+    id: 'kaua',
+    name: 'Kauã RGB',
+    role: 'Diretor Gamer, Tech & 3D',
+    room: 'gamer',
+    roomLabel: 'Setor Gamer',
+    nicho: 'Gamer',
+    shirt: '#9333ea', pants: '#0f172a', skin: '#eac09b', hair: '#111827',
+    accessory: 'rgb_headset',
+    deskTile: { x: 32, y: 17 },
+    workStart: 7, workEnd: 21,
+    eventSource: 'discord_dispatcher.mjs + historico_discord_unico.json',
+    sources: 'Amazon Brasil, Mercado Livre e Shopee (Hardware, Games & 3D)',
+    destinations: 'Discord 🎮 (18 canais) + WhatsApp Gamer + Telegram @achadosgameretech',
+    description: 'Separa placas de vídeo, impressoras 3D, consoles e periféricos nos 18 canais do Discord e espelha no WA/TG.'
+  },
+  {
+    id: 'chico',
+    name: 'Chico Relâmpago',
+    role: 'Chefe da Expedição & Anti-Ban',
+    room: 'expedicao',
+    roomLabel: 'Expedição / Disparo',
+    nicho: 'Geral',
+    shirt: '#16a34a', pants: '#14532d', skin: '#e2ab82', hair: '#231815',
+    accessory: 'green_cap',
+    deskTile: { x: 7, y: 22 },
+    workStart: 6, workEnd: 22,
+    eventSource: 'events.jsonl + postar_rodada_whatsapp.ps1 + cloud_dispatcher.mjs',
+    sources: 'Ofertas aprovadas de todos os setores',
+    destinations: '6 Grupos WhatsApp (Anti-Ban 8–20s + Circuit Breaker) + Telegram',
+    description: 'Confere se a foto carregou, respeita os intervalos humanos anti-ban e despacha os pacotes pro quadro de grupos.'
+  },
+  {
+    id: 'aurora',
+    name: 'Dona Aurora',
+    role: 'Coordenadora do Bom Dia (06h45)',
+    room: 'expedicao',
+    roomLabel: 'Expedição / Copa',
+    nicho: 'Geral',
+    shirt: '#facc15', pants: '#713f12', skin: '#f2c4a2', hair: '#d1d5db',
+    accessory: 'coffee_mug',
+    deskTile: { x: 16, y: 22 },
+    workStart: 6, workEnd: 8,
+    eventSource: 'bom_dia_dispatcher.mjs + historico_bom_dia.json',
+    sources: 'config_bom_dia.json (14 frases motivacionais + links oficiais)',
+    destinations: '6 Grupos WhatsApp + Telegram @achadosgameretech (06h45 todo dia)',
+    description: 'Acorda cedo todos os dias (até domingo!) pra mandar o Bom Dia motivacional às 06h45 e depois curte um café na Copa.'
+  }
+];
+
+const STORES_LIST = [
+  { name: 'Mercado Livre', color: '#facc15', short: 'ML' },
+  { name: 'Shopee', color: '#fb923c', short: 'Shopee' },
+  { name: 'Amazon', color: '#38bdf8', short: 'Amazon' },
+  { name: 'Shein', color: '#e2e8f0', short: 'Shein' },
+  { name: 'AliExpress', color: '#f87171', short: 'Ali' },
+  { name: 'Netshoes', color: '#a855f7', short: 'Netshoes' },
+  { name: 'TikTok Shop', color: '#f472b6', short: 'TikTok' },
+  { name: 'Magalu', color: '#60a5fa', short: 'Magalu (em breve)', soon: true }
+];
+
+const NICHO_COLORS = {
+  Casa: '#fb923c',
+  Femininos: '#f472b6',
+  Pet: '#2dd4bf',
+  Obra: '#60a5fa',
+  Kids: '#facc15',
+  Gamer: '#a855f7'
+};
+
+// ============================================================================
+// 2. PLANTA DO ESCRITÓRIO (GRID 44 x 26 TILES DE 16PX = 704 x 416)
+// ============================================================================
+const TILE = 16;
+const COLS = 44;
+const ROWS = 26;
+
+const ROOMS = [
+  { id: 'ceo',           label: '👑 SALA DO CEO',        x: 1,  y: 1,  w: 11, h: 7, floor: '#5c4028', floor2: '#523822', border: '#a16207' },
+  { id: 'monitoramento', label: '📺 MONITORAMENTO',      x: 13, y: 1,  w: 16, h: 7, floor: '#182238', floor2: '#141d30', border: '#0ea5e9' },
+  { id: 'conversao',     label: '⚡ CONVERSÃO DE LINKS', x: 30, y: 1,  w: 13, h: 7, floor: '#2a2638', floor2: '#242031', border: '#f59e0b' },
+
+  { id: 'casa',          label: '🏡 CASA',               x: 1,  y: 10, w: 13, h: 4, floor: '#3d3026', floor2: '#362a21', border: '#ea580c' },
+  { id: 'femininos',     label: '💄 FEMININOS',          x: 15, y: 10, w: 13, h: 4, floor: '#3a2234', floor2: '#331d2d', border: '#ec4899' },
+  { id: 'pet',           label: '🐾 PET',                x: 29, y: 10, w: 14, h: 4, floor: '#1d3634', floor2: '#182e2c', border: '#14b8a6' },
+
+  { id: 'obra',          label: '🛠️ OBRA',              x: 1,  y: 15, w: 13, h: 4, floor: '#29303b', floor2: '#232933', border: '#3b82f6' },
+  { id: 'kids',          label: '🧸 KIDS',               x: 15, y: 15, w: 13, h: 4, floor: '#33311e', floor2: '#2c2a19', border: '#eab308' },
+  { id: 'gamer',         label: '🎮 GAMER & 3D',         x: 29, y: 15, w: 14, h: 4, floor: '#1a152e', floor2: '#151026', border: '#9333ea' },
+
+  { id: 'expedicao',     label: '📦 EXPEDIÇÃO / DISPARO',x: 1,  y: 21, w: 26, h: 4, floor: '#172f26', floor2: '#132820', border: '#22c55e' },
+  { id: 'copa',          label: '☕ COPA / CAFÉ',        x: 28, y: 21, w: 15, h: 4, floor: '#332b29', floor2: '#292220', border: '#f97316' }
+];
+
+// Pontos de interesse para pathfinding
+const POI = {
+  expedicaoDrop: { x: 11, y: 22 },
+  groupBoard:    { x: 23, y: 22 },
+  linkMachine:   { x: 37, y: 4 },
+  copaSpots: [
+    { x: 31, y: 23 }, { x: 34, y: 23 }, { x: 37, y: 23 },
+    { x: 39, y: 23 }, { x: 41, y: 23 }, { x: 33, y: 22 }, { x: 36, y: 22 }
+  ]
+};
+
+// Grid de colisão (true = livre para andar, false = parede/móvel)
+const walkable = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+function buildCollisionGrid() {
+  for (let y = 1; y < ROWS - 1; y++) {
+    for (let x = 1; x < COLS - 1; x++) walkable[y][x] = true;
+  }
+  // Paredes horizontais entre faixas com portas amplas
+  const blockWallH = (y, x1, x2, doors) => {
+    for (let x = x1; x <= x2; x++) {
+      if (!doors.includes(x)) walkable[y][x] = false;
+    }
+  };
+  const blockWallV = (x, y1, y2, doors) => {
+    for (let y = y1; y <= y2; y++) {
+      if (!doors.includes(y)) walkable[y][x] = false;
+    }
+  };
+  // Paredes divisórias (mantendo corredores em y=8,9 e y=19,20 livres!)
+  blockWallV(12, 1, 7, []);
+  blockWallV(29, 1, 7, []);
+  blockWallH(8, 1, 42, [6, 7, 19, 20, 35, 36]);
+
+  blockWallV(14, 10, 18, [14]);
+  blockWallV(28, 10, 18, [14]);
+  blockWallH(14, 1, 42, [7, 8, 21, 22, 35, 36]);
+
+  blockWallH(20, 1, 42, [10, 11, 20, 21, 34, 35]);
+  blockWallV(27, 21, 24, [23]);
+
+  // Móveis fixos (mesas/máquinas ocupam apenas o tile atrás do funcionário)
+  const furnTiles = [
+    [3,2],[4,2],[5,2], // Mesa CEO
+    [15,2],[16,2],[17,2],[21,2],[22,2],[23,2], // Mesas Monitoramento
+    [34,2],[35,2],[36,2],[38,2],[39,2],[40,2], // Máquina Conversora
+    [3,11],[4,11],[5,11], [17,11],[18,11],[19,11], [31,11],[32,11],[33,11], // Mesas nichos fila 1
+    [3,16],[4,16],[5,16], [17,16],[18,16],[19,16], [31,16],[32,16],[33,16], // Mesas nichos fila 2
+    [22,21],[23,21],[24,21],[25,21], // Quadro de grupos
+    [29,21],[30,21],[40,21],[41,21]  // Cafeteira/Bebedouro
+  ];
+  for (const [fx, fy] of furnTiles) {
+    if (walkable[fy] && walkable[fy][fx] !== undefined) walkable[fy][fx] = false;
+  }
+}
+buildCollisionGrid();
+
+function findPath(sx, sy, tx, ty) {
+  sx = Math.max(1, Math.min(COLS - 2, Math.round(sx)));
+  sy = Math.max(1, Math.min(ROWS - 2, Math.round(sy)));
+  tx = Math.max(1, Math.min(COLS - 2, Math.round(tx)));
+  ty = Math.max(1, Math.min(ROWS - 2, Math.round(ty)));
+  if (sx === tx && sy === ty) return [];
+  const q = [[sx, sy]];
+  const visited = new Set([`${sx},${sy}`]);
+  const parent = new Map();
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  let found = false;
+
+  while (q.length > 0) {
+    const [cx, cy] = q.shift();
+    if (cx === tx && cy === ty) { found = true; break; }
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx, ny = cy + dy;
+      const key = `${nx},${ny}`;
+      if (nx < 1 || ny < 1 || nx >= COLS - 1 || ny >= ROWS - 1) continue;
+      if (visited.has(key)) continue;
+      if (!walkable[ny][nx] && !(nx === tx && ny === ty)) continue;
+      visited.add(key);
+      parent.set(key, `${cx},${cy}`);
+      q.push([nx, ny]);
+    }
+  }
+  if (!found) return [];
+  const path = [];
+  let cur = `${tx},${ty}`;
+  while (cur && cur !== `${sx},${sy}`) {
+    const [px, py] = cur.split(',').map(Number);
+    path.unshift({ x: px, y: py });
+    cur = parent.get(cur);
+  }
+  return path;
+}
+
+// ============================================================================
+// 3. SINTETIZADOR DE SONS 8-BIT (Web Audio API — MUDO POR PADRÃO)
+// ============================================================================
+let soundEnabled = false;
+let audioCtx = null;
+function play8BitSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    gain.gain.setValueAtTime(0.04, now);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'send') {
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.06);
+      osc.frequency.setValueAtTime(783.99, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (type === 'celebrate') {
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.setValueAtTime(783.99, now + 0.08);
+      osc.frequency.setValueAtTime(1046.5, now + 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now); osc.stop(now + 0.34);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.setValueAtTime(146.83, now + 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now); osc.stop(now + 0.3);
+    }
+  } catch {}
+}
+
+// ============================================================================
+// 4. ESTADO DO ESCRITÓRIO, AGENTES, PARTÍCULAS E PACOTES VOADORES
+// ============================================================================
+let isDemoMode = false;
+let forceDemoUser = false;
+let lightingMode = 'real'; // 'real' | 'day' | 'night'
+let livePayload = null;
+let feedEvents = [];
+let seenEventSigs = new Set();
+let couponsList = [];
+let flyingParcels = [];
+let particles = [];
+let stampAnimTimer = 0;
+
+// Cria instâncias animadas dos 12 funcionários
+const agents = AGENTS_CONFIG.map((cfg, i) => ({
+  ...cfg,
+  x: cfg.deskTile.x,
+  y: cfg.deskTile.y,
+  path: [],
+  state: 'typing', // typing | monitoring | converting | sending | idle | sleeping | missing | error | celebrating
+  stateTimer: 0,
+  speech: '',
+  speechTimer: 0,
+  animPhase: i * 0.7,
+  lastActionText: 'Aguardando próximo ciclo',
+  lastEventTime: null,
+  actionsToday: 0,
+  totalActions: 0,
+  errorsRecent: [],
+  copaSpot: POI.copaSpots[i % POI.copaSpots.length]
+}));
+
+const agentsById = Object.fromEntries(agents.map(a => [a.id, a]));
+
+function getFortalezaTime() {
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Fortaleza',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    day: '2-digit', month: '2-digit', year: 'numeric'
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(now).map(p => [p.type, p.value]));
+  return {
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+    second: Number(parts.second),
+    timeStr: `${parts.hour}:${parts.minute}:${parts.second}`,
+    dateStr: `${parts.day}/${parts.month}/${parts.year}`,
+    isoDate: `${parts.year}-${parts.month}-${parts.day}`
+  };
+}
+
+function isWithinWorkWindow(agent, hour) {
+  if (agent.workStart === 0 && agent.workEnd === 24) return true;
+  return hour >= agent.workStart && hour < agent.workEnd;
+}
+
+function spawnParticles(px, py, color, count = 8, kind = 'confetti') {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: px, y: py,
+      vx: (Math.random() - 0.5) * (kind === 'smoke' ? 0.4 : 1.6),
+      vy: kind === 'smoke' ? -0.4 - Math.random() * 0.4 : -0.8 - Math.random() * 1.4,
+      life: 1, color, kind, size: kind === 'smoke' ? 3 : 2
+    });
+  }
+}
+
+function launchFlyingParcel(fromTileX, fromTileY, color) {
+  flyingParcels.push({
+    x: fromTileX * TILE + 8,
+    y: fromTileY * TILE + 4,
+    tx: POI.groupBoard.x * TILE + 8,
+    ty: POI.groupBoard.y * TILE,
+    t: 0,
+    color: color || '#4ade80'
+  });
+}
+
+function triggerAgentAnimation(evt, isInitialLoad = false) {
+  const ag = agentsById[evt.agente];
+  if (!ag) return;
+
+  ag.lastEventTime = new Date(evt.timestamp).getTime();
+  const shortProd = evt.produto ? evt.produto.slice(0, 30) : '';
+  ag.lastActionText = evt.detalhe || `${evt.acao} ${shortProd}`.trim();
+
+  if (isInitialLoad) return;
+
+  const speechMap = {
+    monitorando: [
+      `Achei oferta ${evt.loja || 'quente'}! 👀`,
+      `Radar apitou: ${shortProd || 'promoção boa'}!`,
+      `Olho nos telões do Telegram! 📡`
+    ],
+    converteu: [
+      `Link convertido pro ${evt.loja || 'afiliado'} ✅`,
+      `Carimbado com sua tag oficial! ⚡`,
+      `Zero repetição garantida! 🔒`
+    ],
+    enviou: [
+      `Mandando pro grupo ${evt.nicho}! 📦`,
+      `Oferta com foto enviada ✅ ${evt.preco || ''}`,
+      `${evt.nicho} abastecido! 🔥`
+    ],
+    bom_dia: [
+      `☀️ Bom dia enviado com carinho!`,
+      `Cafezinho e frase motivacional no ar! ☕`
+    ],
+    erro: [
+      `Opa! Erro detectado aqui! 🚨`,
+      `Trava de segurança acionada! ⚠️`
+    ]
+  };
+  const pool = speechMap[evt.acao] || ['Trabalhando a todo vapor!'];
+  ag.speech = pool[Math.floor(Math.random() * pool.length)];
+  ag.speechTimer = 5.5;
+
+  if (evt.status === 'erro' || evt.acao === 'erro') {
+    ag.state = 'error';
+    ag.stateTimer = 14;
+    play8BitSound('error');
+    spawnParticles(ag.x * TILE + 8, ag.y * TILE - 4, '#ef4444', 6, 'smoke');
+    return;
+  }
+
+  if (evt.acao === 'reset') {
+    ag.state = 'celebrating';
+    ag.stateTimer = 4.5;
+    ag.speech = 'Resetado! Voltando ao trabalho 💪';
+    ag.speechTimer = 4.5;
+    ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+    spawnParticles(ag.x * TILE + 8, ag.y * TILE, '#4ade80', 12, 'confetti');
+    play8BitSound('celebrate');
+    return;
+  }
+
+  if (evt.acao === 'converteu') {
+    ag.state = 'converting';
+    ag.stateTimer = 6;
+    stampAnimTimer = 2.5;
+    ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+    spawnParticles(POI.linkMachine.x * TILE + 8, POI.linkMachine.y * TILE, '#facc15', 10, 'confetti');
+  } else if (evt.acao === 'monitorando') {
+    ag.state = 'monitoring';
+    ag.stateTimer = 7;
+    ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+  } else if (evt.acao === 'enviou' || evt.acao === 'bom_dia') {
+    ag.state = 'sending';
+    ag.stateTimer = 8;
+    ag.path = findPath(ag.x, ag.y, POI.expedicaoDrop.x + (Math.random() * 2 - 1), POI.expedicaoDrop.y);
+    launchFlyingParcel(ag.x, ag.y, NICHO_COLORS[evt.nicho] || '#4ade80');
+    play8BitSound('send');
+    // CEO comemora envios bem-sucedidos!
+    const ceo = agentsById.diego;
+    if (ceo && Math.random() < 0.45) {
+      ceo.state = 'celebrating';
+      ceo.stateTimer = 4;
+      ceo.speech = `Mandou bem, ${ag.name}! 🏆`;
+      ceo.speechTimer = 4;
+      spawnParticles(ceo.x * TILE + 8, ceo.y * TILE, '#facc15', 12, 'confetti');
+      play8BitSound('celebrate');
+    }
+  } else {
+    ag.state = 'typing';
+    ag.stateTimer = 6;
+  }
+}
+
+// ============================================================================
+// 5. DESENHO PIXEL ART 100% ORIGINAL VIA CÓDIGO (CANVAS 2D)
+// ============================================================================
+const canvas = document.getElementById('officeCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+function px(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function drawRoomFloorsAndWalls(timeSec) {
+  // Fundo corredor
+  px(0, 0, COLS * TILE, ROWS * TILE, '#101729');
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if ((x + y) % 2 === 0) px(x * TILE, y * TILE, TILE, TILE, '#141c32');
+    }
+  }
+
+  for (const r of ROOMS) {
+    const rx = r.x * TILE, ry = r.y * TILE, rw = r.w * TILE, rh = r.h * TILE;
+    for (let ty = 0; ty < r.h; ty++) {
+      for (let tx = 0; tx < r.w; tx++) {
+        px(rx + tx * TILE, ry + ty * TILE, TILE, TILE, (tx + ty) % 2 === 0 ? r.floor : r.floor2);
+      }
+    }
+    // Borda temática da sala
+    ctx.strokeStyle = r.border;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
+
+    // Sirene vermelha piscando se algum agente da sala estiver com ERRO
+    const hasErr = agents.some(a => a.room === r.id && a.state === 'error');
+    if (hasErr && Math.floor(timeSec * 6) % 2 === 0) {
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+      ctx.fillRect(rx, ry, rw, rh);
+      px(rx + rw - 12, ry + 4, 8, 8, '#ef4444');
+      px(rx + rw - 10, ry + 6, 4, 4, '#fef08a');
+    }
+
+    // Placa com nome do setor
+    ctx.fillStyle = 'rgba(9, 13, 26, 0.86)';
+    ctx.fillRect(rx + 4, ry + 2, Math.min(rw - 8, r.label.length * 5.6 + 10), 11);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(r.label, rx + 8, ry + 10);
+  }
+}
+
+function drawDesk(tx, ty, color = '#785130', monitorGlow = '#38bdf8', dual = false) {
+  const x = tx * TILE, y = ty * TILE;
+  px(x - 10, y, 36, 12, color);
+  px(x - 10, y + 10, 36, 3, '#3b2412');
+  // Monitor(es)
+  px(x - 2, y - 4, 12, 9, '#0f172a');
+  px(x - 1, y - 3, 10, 6, monitorGlow);
+  px(x + 3, y + 5, 2, 2, '#64748b');
+  if (dual) {
+    px(x + 12, y - 4, 12, 9, '#0f172a');
+    px(x + 13, y - 3, 10, 6, '#a855f7');
+  }
+  // Teclado
+  px(x, y + 7, 10, 3, '#cbd5e1');
+}
+
+function drawPlant(tx, ty) {
+  const x = tx * TILE + 3, y = ty * TILE + 2;
+  px(x + 2, y + 8, 6, 5, '#b45309');
+  px(x + 1, y + 7, 8, 2, '#d97706');
+  px(x + 2, y + 2, 6, 5, '#16a34a');
+  px(x, y + 4, 3, 3, '#22c55e');
+  px(x + 7, y + 3, 3, 3, '#4ade80');
+}
+
+function drawFurnitureAndDecor(timeSec) {
+  // 1. SALA DO CEO
+  drawDesk(4, 2, '#7c2d12', '#60a5fa', true);
+  px(4 * TILE - 4, 2 * TILE + 9, 14, 3, '#facc15'); // Plaquinha dourada CEO
+  drawPlant(2, 2);
+  drawPlant(10, 2);
+  // Estante troféu CEO
+  px(9 * TILE, 2 * TILE - 2, 16, 12, '#451a03');
+  px(9 * TILE + 4, 2 * TILE, 5, 5, '#facc15');
+
+  // 2. SALA DE MONITORAMENTO (Telões do Telegram + Rack Servidores)
+  for (let i = 0; i < 3; i++) {
+    const sx = (15 + i * 4) * TILE, sy = 2 * TILE - 4;
+    px(sx, sy, 52, 18, '#090d1a');
+    px(sx + 2, sy + 2, 48, 14, '#0c2742');
+    // Gráfico animado nos telões
+    for (let b = 0; b < 8; b++) {
+      const h = 3 + Math.floor((Math.sin(timeSec * 3 + b + i * 2) + 1) * 4.5);
+      px(sx + 5 + b * 5, sy + 14 - h, 3, h, i === 1 ? '#4ade80' : '#38bdf8');
+    }
+  }
+  drawDesk(16, 3, '#334155', '#22d3ee', false);
+  drawDesk(22, 3, '#334155', '#60a5fa', true);
+  // Rack de servidor Nuvinho piscando
+  px(27 * TILE, 2 * TILE, 14, 28, '#1e293b');
+  for (let r = 0; r < 5; r++) {
+    const on = (Math.floor(timeSec * 5 + r) % 2) === 0;
+    px(27 * TILE + 3, 2 * TILE + 3 + r * 5, 8, 2, '#0f172a');
+    px(27 * TILE + 4, 2 * TILE + 3 + r * 5, 2, 2, on ? '#22c55e' : '#0ea5e9');
+  }
+
+  // 3. MESA DE CONVERSÃO DE LINKS (Máquina Carimbadora)
+  drawDesk(35, 3, '#475569', '#facc15', false);
+  const mx = 38 * TILE, my = 2 * TILE + 2;
+  px(mx, my, 46, 22, '#334155');
+  px(mx + 2, my + 12, 42, 6, '#0f172a'); // Esteira
+  const beltShift = Math.floor(timeSec * 12) % 8;
+  for (let k = 0; k < 5; k++) px(mx + 4 + k * 8 + (beltShift % 4), my + 14, 3, 2, '#f59e0b');
+  // Carimbo mecânico que bate quando converte link!
+  const pressY = stampAnimTimer > 0 ? Math.abs(Math.sin(timeSec * 18)) * 5 : 0;
+  px(mx + 16, my + 2 + pressY, 14, 8, '#ef4444');
+  px(mx + 18, my + 8 + pressY, 10, 3, '#fde047');
+
+  // 4. SETORES POR NICHO (Decoração temática exclusiva!)
+  // Casa (plantinhas, potes e air fryer)
+  drawDesk(4, 11, '#785130', '#fb923c', false);
+  drawPlant(2, 11);
+  px(10 * TILE, 11 * TILE, 12, 12, '#1e293b'); // Mini Air Fryer
+  px(10 * TILE + 2, 11 * TILE + 2, 8, 5, '#475569');
+  px(10 * TILE + 4, 11 * TILE + 8, 4, 2, '#ef4444');
+
+  // Femininos (espelho LED iluminado + make)
+  drawDesk(18, 11, '#6b21a8', '#f472b6', false);
+  px(24 * TILE, 11 * TILE - 2, 16, 14, '#fdf2f8'); // Espelho LED
+  px(24 * TILE + 2, 11 * TILE, 12, 10, '#fbcfe8');
+  drawPlant(16, 11);
+
+  // Pet (potinhos de ração + arranhador)
+  drawDesk(32, 11, '#0f766e', '#2dd4bf', false);
+  px(38 * TILE, 11 * TILE + 5, 6, 4, '#ef4444'); // Pote ração
+  px(39 * TILE, 11 * TILE + 5, 6, 4, '#38bdf8'); // Pote água
+  px(40 * TILE + 4, 11 * TILE - 2, 8, 14, '#d97706'); // Arranhador gato
+
+  // Obra (bancada com ferramentas + cone amarelo)
+  drawDesk(4, 16, '#334155', '#60a5fa', false);
+  px(10 * TILE, 16 * TILE, 16, 10, '#475569'); // Painel ferramentas
+  px(10 * TILE + 3, 16 * TILE + 2, 3, 6, '#facc15'); // Furadeira
+  px(10 * TILE + 9, 16 * TILE + 2, 2, 6, '#cbd5e1'); // Chave
+  px(2 * TILE + 4, 17 * TILE + 4, 6, 7, '#f97316'); // Cone segurança
+
+  // Kids (blocos coloridos + ursinho)
+  drawDesk(18, 16, '#854d0e', '#fde047', false);
+  px(24 * TILE, 16 * TILE + 4, 6, 6, '#ef4444');
+  px(24 * TILE + 7, 16 * TILE + 4, 6, 6, '#3b82f6');
+  px(24 * TILE + 3, 16 * TILE - 2, 6, 6, '#22c55e');
+
+  // Gamer & 3D (Setup RGB animado + Mini Impressora 3D!)
+  const rgbColors = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#a855f7', '#ec4899'];
+  const rgb = rgbColors[Math.floor(timeSec * 4) % rgbColors.length];
+  drawDesk(32, 16, '#0f172a', rgb, true);
+  // Faixa LED RGB na parede do setor Gamer
+  px(29 * TILE + 3, 15 * TILE + 13, 14 * TILE - 6, 2, rgb);
+  // Mini Impressora 3D imprimindo!
+  const p3x = 39 * TILE, p3y = 16 * TILE;
+  px(p3x, p3y, 16, 16, '#1e293b');
+  px(p3x + 2, p3y + 2, 12, 11, '#090d1a');
+  const nozzleX = p3x + 4 + Math.floor((Math.sin(timeSec * 6) + 1) * 4);
+  px(nozzleX, p3y + 5, 2, 4, '#38bdf8');
+  px(p3x + 5, p3y + 10, 6, 3, '#a855f7');
+
+  // 5. EXPEDIÇÃO / QUADRO DE GRUPOS
+  drawDesk(7, 21, '#14532d', '#4ade80', false);
+  drawDesk(16, 21, '#713f12', '#fde047', false);
+  // Quadro de Grupos (WhatsApp + Telegram + Discord)
+  const bx = 21 * TILE, by = 21 * TILE + 4;
+  px(bx, by, 76, 26, '#0f172a');
+  px(bx + 2, by + 2, 72, 22, '#1e293b');
+  const groupDots = ['#22c55e','#ec4899','#fb923c','#facc15','#60a5fa','#a855f7','#38bdf8','#c084fc'];
+  groupDots.forEach((c, idx) => {
+    const gx = bx + 6 + (idx % 4) * 17;
+    const gy = by + 5 + Math.floor(idx / 4) * 9;
+    px(gx, gy, 13, 6, c);
+  });
+
+  // 6. COPA (Cafeteira fumegando + Bebedouro + Sofá)
+  const cx = 29 * TILE, cy = 21 * TILE + 4;
+  px(cx, cy, 14, 14, '#475569'); // Cafeteira
+  px(cx + 3, cy + 4, 8, 7, '#0f172a');
+  px(cx + 5, cy + 7, 4, 4, '#78350f');
+  if (Math.floor(timeSec * 3) % 2 === 0) px(cx + 6, cy - 3, 2, 3, 'rgba(255,255,255,0.6)');
+  // Bebedouro
+  px(40 * TILE, 21 * TILE + 2, 12, 16, '#e2e8f0');
+  px(40 * TILE + 2, 21 * TILE - 5, 8, 8, '#38bdf8');
+  // Sofá aconchegante
+  px(33 * TILE, 21 * TILE + 6, 42, 12, '#be123c');
+  px(33 * TILE + 3, 21 * TILE + 10, 36, 7, '#e11d48');
+}
+
+// Desenha um personagem 16x16 ORIGINAL em pixel art com animação de andar, digitar, dormir, erro e acessório
+function drawPixelAgent(targetCtx, ag, drawX, drawY, scale, timeSec) {
+  const s = scale;
+  const isWalking = ag.path && ag.path.length > 0;
+  const walkBob = isWalking ? Math.abs(Math.sin(timeSec * 14 + ag.animPhase)) * 1.6 : 0;
+  const celebrateJump = ag.state === 'celebrating' ? Math.abs(Math.sin(timeSec * 16)) * 4 : 0;
+  const yOff = -walkBob - celebrateJump;
+  const f = (rx, ry, rw, rh, col) => {
+    targetCtx.fillStyle = col;
+    targetCtx.fillRect(Math.round(drawX + rx * s), Math.round(drawY + (ry + yOff) * s), Math.round(rw * s), Math.round(rh * s));
+  };
+
+  // Sombra
+  targetCtx.fillStyle = 'rgba(0,0,0,0.38)';
+  targetCtx.fillRect(Math.round(drawX + 3 * s), Math.round(drawY + 14 * s), Math.round(10 * s), Math.round(2 * s));
+
+  // Pernas / Calça
+  const legStep = isWalking ? (Math.sin(timeSec * 14 + ag.animPhase) > 0 ? 1 : -1) : 0;
+  f(5, 11 + (legStep > 0 ? -0.5 : 0), 2.5, 4, ag.pants);
+  f(8.5, 11 + (legStep < 0 ? -0.5 : 0), 2.5, 4, ag.pants);
+
+  // Tronco / Roupa
+  f(4, 6.5, 8, 5, ag.shirt);
+
+  // Braços (animam digitando ou comemorando)
+  const typeHand = (ag.state === 'typing' || ag.state === 'converting') ? Math.sin(timeSec * 18 + ag.animPhase) * 1 : 0;
+  if (ag.state === 'celebrating') {
+    f(2, 4, 2, 4, ag.shirt); f(12, 4, 2, 4, ag.shirt);
+    f(2, 3, 2, 1.5, ag.skin); f(12, 3, 2, 1.5, ag.skin);
+  } else {
+    f(2.5, 7 + typeHand, 1.8, 3.5, ag.shirt);
+    f(11.7, 7 - typeHand, 1.8, 3.5, ag.shirt);
+  }
+
+  // Cabeça + Cabelo
+  f(4.5, 1.5, 7, 5.5, ag.skin);
+  f(4, 0.8, 8, 2.2, ag.hair);
+  if (ag.id === 'lucia' || ag.id === 'charlilce' || ag.id === 'eva' || ag.id === 'isis' || ag.id === 'aurora') {
+    f(3.5, 2, 1.5, 4.5, ag.hair);
+    f(11, 2, 1.5, 4.5, ag.hair);
+  }
+
+  // Olhos (fechados se dormindo)
+  if (ag.state === 'sleeping' || ag.state === 'missing') {
+    f(6, 4.2, 1.5, 0.7, '#0f172a');
+    f(8.8, 4.2, 1.5, 0.7, '#0f172a');
+  } else {
+    f(6, 3.6, 1.2, 1.4, '#0f172a');
+    f(9, 3.6, 1.2, 1.4, '#0f172a');
+  }
+
+  // Acessórios exclusivos de cada funcionário!
+  if (ag.accessory === 'ceo_glasses') {
+    f(5.3, 3.3, 2.4, 1.5, '#020617'); f(8.5, 3.3, 2.4, 1.5, '#020617'); f(7.7, 3.8, 0.8, 0.5, '#facc15');
+  } else if (ag.accessory === 'glasses_lupa') {
+    f(5.3, 3.2, 2.2, 1.8, '#e0f2fe'); f(8.6, 3.2, 2.2, 1.8, '#e0f2fe');
+    f(12.5, 8, 2, 2, '#38bdf8');
+  } else if (ag.accessory === 'visor') {
+    f(5, 3.2, 6, 1.5, '#38bdf8');
+  } else if (ag.accessory === 'cap_backwards') {
+    f(4, 0.5, 8, 1.6, '#f97316'); f(11, 1.2, 2.2, 1, '#f97316');
+  } else if (ag.accessory === 'hardhat') {
+    f(3.5, 0, 9, 2.2, '#facc15'); f(3, 1.6, 10, 0.8, '#eab308');
+  } else if (ag.accessory === 'rgb_headset') {
+    const col = ['#22c55e','#38bdf8','#ec4899'][Math.floor(timeSec * 5) % 3];
+    f(3.2, 2.5, 1.3, 3, col); f(11.5, 2.5, 1.3, 3, col); f(4, 0.5, 8, 0.8, '#1e293b');
+  } else if (ag.accessory === 'bow') {
+    f(9.5, 0.3, 2.8, 1.5, '#f472b6');
+  } else if (ag.accessory === 'headband') {
+    f(4.2, 1.2, 7.6, 1, '#f43f5e');
+  } else if (ag.accessory === 'green_cap') {
+    f(4, 0.4, 8, 1.5, '#22c55e'); f(2.8, 1.2, 2, 0.9, '#22c55e');
+  } else if (ag.accessory === 'coffee_mug') {
+    f(12, 8.5, 2.4, 2.4, '#fef08a');
+  } else if (ag.accessory === 'paw_badge') {
+    f(9, 8, 2, 2, '#fde047');
+  } else if (ag.accessory === 'clipboard') {
+    f(12, 7.5, 2.5, 3.2, '#fcd34d');
+  }
+}
+
+function drawAgentStatusOverlay(ag, timeSec) {
+  const cx = ag.x * TILE + 8;
+  const cy = ag.y * TILE;
+
+  // Etiqueta com nome abaixo
+  ctx.font = 'bold 7px monospace';
+  const tw = ctx.measureText(ag.name).width + 6;
+  ctx.fillStyle = 'rgba(9, 13, 26, 0.82)';
+  ctx.fillRect(cx - tw / 2, cy + 15, tw, 9);
+  ctx.fillStyle = ag.state === 'error' ? '#fca5a5' : ag.state === 'missing' ? '#fde047' : '#f8fafc';
+  ctx.fillText(ag.name, cx - tw / 2 + 3, cy + 22);
+
+  // Ícones de estado sobre a cabeça
+  if (ag.state === 'sleeping') {
+    const floatZ = (timeSec * 12) % 10;
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText('Zzz', cx + 4, cy - 2 - floatZ * 0.5);
+  } else if (ag.state === 'missing') {
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(cx - 14, cy - 11, 28, 9);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillText('SUMIDO', cx - 12, cy - 4);
+  } else if (ag.state === 'error') {
+    const bounce = Math.abs(Math.sin(timeSec * 10)) * 3;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(cx - 5, cy - 13 - bounce, 10, 10);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText('!', cx - 2, cy - 5 - bounce);
+  }
+
+  // Balão de fala
+  if (ag.speech && ag.speechTimer > 0) {
+    ctx.font = 'bold 7px monospace';
+    const text = ag.speech.slice(0, 38);
+    const bw = ctx.measureText(text).width + 10;
+    const bx = Math.max(4, Math.min(COLS * TILE - bw - 4, cx - bw / 2));
+    const by = Math.max(4, cy - 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx, by, bw, 12);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, bw, 12);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(text, bx + 5, by + 9);
+  }
+}
+
+function drawDayNightOverlay(fortalezaHour) {
+  let effectiveHour = fortalezaHour;
+  if (lightingMode === 'day') effectiveHour = 12;
+  else if (lightingMode === 'night') effectiveHour = 23;
+
+  if (effectiveHour >= 20 || effectiveHour < 6) {
+    ctx.fillStyle = 'rgba(6, 10, 26, 0.42)';
+    ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
+    // Luzes quentes nas salas ainda ativas (CEO, Monitoramento, Gamer RGB)
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.fillRect(13 * TILE, 1 * TILE, 16 * TILE, 7 * TILE);
+  } else if (effectiveHour >= 6 && effectiveHour < 8) {
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.07)';
+    ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
+  } else if (effectiveHour >= 17 && effectiveHour < 20) {
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.09)';
+    ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
+  }
+}
+
+// ============================================================================
+// 6. LOOP PRINCIPAL 60FPS + IA COMPORTAMENTAL + DEMO SIMULATOR
+// ============================================================================
+let lastTs = performance.now();
+let demoTickAccum = 0;
+
+function updateSimulation(dt, fortalezaHour) {
+  const silenceMin = Number(document.getElementById('silenceThreshold').value || 180);
+  const nowMs = Date.now();
+  if (stampAnimTimer > 0) stampAnimTimer -= dt;
+
+  for (const ag of agents) {
+    if (ag.speechTimer > 0) ag.speechTimer = Math.max(0, ag.speechTimer - dt);
+    if (ag.stateTimer > 0) ag.stateTimer = Math.max(0, ag.stateTimer - dt);
+
+    // Movimento suave pelo grid (pathfinding)
+    if (ag.path && ag.path.length > 0) {
+      const next = ag.path[0];
+      const dx = next.x - ag.x, dy = next.y - ag.y;
+      const dist = Math.hypot(dx, dy);
+      const speed = 4.2 * dt;
+      if (dist <= speed) {
+        ag.x = next.x; ag.y = next.y;
+        ag.path.shift();
+      } else {
+        ag.x += (dx / dist) * speed;
+        ag.y += (dy / dist) * speed;
+      }
+    }
+
+    // Comportamento quando acaba animação temporária
+    if (ag.stateTimer <= 0 && ag.state !== 'error') {
+      const inShift = isWithinWorkWindow(ag, fortalezaHour);
+      if (!inShift && lightingMode !== 'day') {
+        if (ag.state !== 'sleeping') {
+          ag.state = 'sleeping';
+          ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+        }
+      } else {
+        // Verifica se está "sumido" no modo REAL
+        const minsSinceLast = ag.lastEventTime ? (nowMs - ag.lastEventTime) / 60000 : 9999;
+        if (!isDemoMode && ag.id !== 'diego' && ag.id !== 'aurora' && inShift && minsSinceLast > silenceMin && livePayload) {
+          ag.state = 'missing';
+          if (Math.hypot(ag.x - ag.deskTile.x, ag.y - ag.deskTile.y) > 0.5 && ag.path.length === 0) {
+            ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+          }
+        } else if (ag.state === 'sending' || ag.state === 'celebrating' || ag.state === 'converting') {
+          // Volta pra mesa ou vai tomar um café na Copa
+          if (Math.random() < 0.35 && ag.id !== 'diego') {
+            ag.state = 'idle';
+            ag.stateTimer = 10 + Math.random() * 8;
+            ag.path = findPath(ag.x, ag.y, ag.copaSpot.x, ag.copaSpot.y);
+            ag.speech = 'Pausa pro cafezinho ☕';
+            ag.speechTimer = 3.5;
+          } else {
+            ag.state = ag.room === 'monitoramento' ? 'monitoring' : 'typing';
+            ag.stateTimer = 8 + Math.random() * 6;
+            ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+          }
+        } else if (ag.state === 'idle' || ag.state === 'sleeping') {
+          ag.state = ag.room === 'monitoramento' ? 'monitoring' : 'typing';
+          ag.stateTimer = 10 + Math.random() * 8;
+          ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+        } else if (Math.random() < 0.002 && ag.id !== 'diego') {
+          ag.state = 'idle';
+          ag.stateTimer = 9;
+          ag.path = findPath(ag.x, ag.y, ag.copaSpot.x, ag.copaSpot.y);
+        }
+      }
+    }
+
+    if (ag.state === 'error' && Math.random() < 0.12) {
+      spawnParticles(ag.x * TILE + 8, ag.y * TILE - 4, '#94a3b8', 1, 'smoke');
+    }
+  }
+
+  // Atualiza pacotes voadores
+  for (let i = flyingParcels.length - 1; i >= 0; i--) {
+    const p = flyingParcels[i];
+    p.t += dt * 1.4;
+    if (p.t >= 1) {
+      spawnParticles(p.tx, p.ty, p.color, 8, 'confetti');
+      flyingParcels.splice(i, 1);
+    }
+  }
+
+  // Atualiza partículas
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx; pt.y += pt.vy;
+    if (pt.kind !== 'smoke') pt.vy += 0.04;
+    pt.life -= dt * 1.1;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  // Emissor de eventos simulados EXCLUSIVAMENTE no Modo DEMO
+  if (isDemoMode) {
+    demoTickAccum += dt;
+    if (demoTickAccum >= 4.2) {
+      demoTickAccum = 0;
+      emitDemoEvent();
+    }
+  }
+}
+
+function render(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastTs) / 1000);
+  lastTs = nowMs;
+  const timeSec = nowMs / 1000;
+  const ft = getFortalezaTime();
+
+  document.getElementById('fortalezaClock').textContent = `🕒 ${ft.timeStr} (Fortaleza)`;
+
+  updateSimulation(dt, ft.hour);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawRoomFloorsAndWalls(timeSec);
+  drawFurnitureAndDecor(timeSec);
+
+  // Ordena agentes por Y para profundidade top-down correta
+  const sorted = [...agents].sort((a, b) => a.y - b.y);
+  for (const ag of sorted) {
+    drawPixelAgent(ctx, ag, ag.x * TILE, ag.y * TILE, 1, timeSec);
+  }
+
+  // Pacotes voando para o quadro de grupos
+  for (const p of flyingParcels) {
+    const curX = p.x + (p.tx - p.x) * p.t;
+    const curY = p.y + (p.ty - p.y) * p.t - Math.sin(p.t * Math.PI) * 28;
+    px(curX - 4, curY - 3, 9, 7, p.color);
+    px(curX - 3, curY - 2, 7, 1, '#fff');
+  }
+
+  // Partículas (confete / fumaça)
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life);
+    px(pt.x, pt.y, pt.size, pt.size, pt.color);
+  }
+  ctx.globalAlpha = 1;
+
+  drawDayNightOverlay(ft.hour);
+
+  // Sobrepõe nomes, ícones de alerta e balões sempre bem legíveis por cima da luz
+  for (const ag of sorted) drawAgentStatusOverlay(ag, timeSec);
+
+  requestAnimationFrame(render);
+}
+
+// ============================================================================
+// 7. MODO DEMO (SEPARADO) vs MODO REAL (SSE + POLLING DO SERVIDOR LOCAL)
+// ============================================================================
+const DEMO_POOL = [
+  { agente: 'charlilce', acao: 'monitorando', nicho: 'Casa', loja: 'Mercado Livre', produto: 'Air Fryer 4L 1500W 40% OFF', preco: 'R$ 229,90', detalhe: 'Achei um air fryer 40% OFF no Telegram!' },
+  { agente: 'zeca', acao: 'converteu', nicho: 'Femininos', loja: 'Shopee', produto: 'Kit Skincare Vitamina C', preco: 'R$ 49,90', detalhe: 'Link convertido pra Shopee ✅' },
+  { agente: 'eva', acao: 'enviou', nicho: 'Pet', loja: 'Amazon', produto: 'Ração Golden 15kg + Fonte Gato', preco: 'R$ 149,90', detalhe: 'Mandando pro grupo Pet 🐾' },
+  { agente: 'kaua', acao: 'enviou', nicho: 'Gamer', loja: 'Amazon', produto: 'Impressora 3D Creality Ender 3 V3', preco: 'R$ 1.299,00', detalhe: 'Postado no Discord #impressoras-3d + WA + TG 🎮' },
+  { agente: 'lucia', acao: 'enviou', nicho: 'Femininos', loja: 'Shein', produto: 'Vestido Midi Floral Tendência', preco: 'R$ 74,90', detalhe: 'Oferta SHEIN no grupo Femininos 💄' },
+  { agente: 'tiao', acao: 'enviou', nicho: 'Obra', loja: 'Mercado Livre', produto: 'Parafusadeira Impacto 21V Maleta', preco: 'R$ 189,90', detalhe: 'Ferramenta forte no grupo Obra 🛠️' },
+  { agente: 'isis', acao: 'enviou', nicho: 'Kids', loja: 'Shopee', produto: 'Kit Blocos Magnéticos Montessori', preco: 'R$ 68,50', detalhe: 'Brinquedo educativo no grupo Kids 🧸' },
+  { agente: 'geraldo', acao: 'enviou', nicho: 'Casa', loja: 'Amazon', produto: 'Kit 10 Potes Herméticos Vidro', preco: 'R$ 89,90', detalhe: 'Casa & Organização abastecido! 🏡' },
+  { agente: 'chico', acao: 'enviou', nicho: 'Geral', loja: 'Mercado Livre', produto: 'Lote com foto validada', preco: '', detalhe: 'Intervalo Anti-Ban OK (14s) — pacote despachado 📦' },
+  { agente: 'aurora', acao: 'bom_dia', nicho: 'Geral', loja: '', produto: 'Bom Dia 06h45', preco: '', detalhe: 'Bom dia motivacional + links enviados ☀️' }
+];
+
+const demoStats = {
+  today: 0,
+  byNicho: { Casa: 0, Femininos: 0, Pet: 0, Obra: 0, Kids: 0, Gamer: 0 },
+  byLoja: { 'Mercado Livre': 0, Shopee: 0, Amazon: 0, Shein: 0, AliExpress: 0, Netshoes: 0, 'TikTok Shop': 0 }
+};
+
+function emitDemoEvent() {
+  const sample = DEMO_POOL[Math.floor(Math.random() * DEMO_POOL.length)];
+  const evt = { ...sample, timestamp: new Date().toISOString(), status: 'ok', origem: 'DEMO' };
+  const ag = agentsById[evt.agente];
+  if (ag) { ag.actionsToday++; ag.totalActions++; }
+  if (evt.acao === 'enviou') {
+    demoStats.today++;
+    if (demoStats.byNicho[evt.nicho] !== undefined) demoStats.byNicho[evt.nicho]++;
+    if (demoStats.byLoja[evt.loja] !== undefined) demoStats.byLoja[evt.loja]++;
+  }
+  feedEvents.unshift(evt);
+  if (feedEvents.length > 60) feedEvents.pop();
+  triggerAgentAnimation(evt, false);
+  refreshHUD();
+}
+
+function setMode(demoFlag) {
+  isDemoMode = demoFlag;
+  const badge = document.getElementById('modeBadge');
+  const wm = document.getElementById('demoWatermark');
+  const btn = document.getElementById('btnModeToggle');
+  if (isDemoMode) {
+    badge.className = 'badge badge-demo';
+    badge.textContent = '● MODO DEMO';
+    wm.style.display = 'block';
+    btn.textContent = '📡 Tentar Modo REAL';
+  } else {
+    badge.className = 'badge badge-real';
+    badge.textContent = '● AO VIVO (REAL)';
+    wm.style.display = 'none';
+    btn.textContent = '🧪 Ver Modo DEMO';
+  }
+}
+
+function applyRealPayload(data, isFirst = false) {
+  livePayload = data;
+  if (forceDemoUser) return;
+  if (!data || data.mode !== 'REAL') {
+    setMode(true);
+    return;
+  }
+  setMode(false);
+
+  if (Array.isArray(data.coupons)) couponsList = data.coupons;
+
+  // Atualiza estatísticas por agente e sincroniza estado de erro conforme o ÚLTIMO evento real
+  for (const ag of agents) {
+    const st = data.agentStats?.[ag.id];
+    if (st) {
+      ag.actionsToday = st.actionsToday || 0;
+      ag.totalActions = st.totalActions || 0;
+      ag.errorsRecent = st.errorsRecent || [];
+      if (st.lastEvent) {
+        ag.lastEventTime = new Date(st.lastEvent.timestamp).getTime();
+        ag.lastActionText = st.lastEvent.detalhe || st.lastEvent.produto || st.lastEvent.acao;
+        if (st.lastEvent.status === 'erro' || st.lastEvent.acao === 'erro') {
+          ag.state = 'error';
+          ag.stateTimer = 999;
+        } else if (ag.state === 'error') {
+          ag.state = 'typing';
+          ag.stateTimer = 4;
+          ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+        }
+      }
+    }
+  }
+
+  // Processa eventos novos para o feed e animações
+  const evts = data.events || [];
+  const freshList = [];
+  for (const e of evts) {
+    const sig = `${e.timestamp}|${e.agente}|${e.acao}|${e.produto}`;
+    if (!seenEventSigs.has(sig)) {
+      seenEventSigs.add(sig);
+      triggerAgentAnimation(e, isFirst);
+    }
+    freshList.unshift(e);
+  }
+  feedEvents = freshList.slice(0, 80);
+  refreshHUD();
+}
+
+function connectRealTimeBackend() {
+  if (location.protocol === 'file:') {
+    pollServer('http://127.0.0.1:4789', true);
+    setInterval(() => { if (!forceDemoUser) pollServer('http://127.0.0.1:4789', false); }, 4000);
+    return;
+  }
+  const isLocalServer = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || /^10\.|^192\.168\.|^172\./.test(location.hostname);
+  if (!isLocalServer) {
+    // Hospedado na nuvem (GitHub Pages): lê ./live_state.json atualizado automaticamente após cada rodada!
+    pollStaticJson(true);
+    setInterval(() => { if (!forceDemoUser) pollStaticJson(false); }, 30000);
+    return;
+  }
+  // Conectado via servidor local: SSE + fallback polling
+  pollServer('', true);
+  try {
+    const es = new EventSource('/api/stream');
+    es.onmessage = (msg) => {
+      try { applyRealPayload(JSON.parse(msg.data), false); } catch {}
+    };
+    es.onerror = () => {};
+  } catch {}
+  setInterval(() => { if (!forceDemoUser) pollServer('', false); }, 5000);
+}
+
+async function pollStaticJson(isFirst) {
+  try {
+    const res = await fetch(`./live_state.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    applyRealPayload(data, isFirst);
+  } catch {
+    if (!livePayload) {
+      setMode(true);
+      if (couponsList.length === 0) loadLocalDefaultCoupons();
+      refreshHUD();
+    }
+  }
+}
+
+async function pollServer(baseUrl, isFirst) {
+  try {
+    const res = await fetch(`${baseUrl}/api/state`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    applyRealPayload(data, isFirst);
+  } catch {
+    if (!livePayload) {
+      setMode(true);
+      if (couponsList.length === 0) loadLocalDefaultCoupons();
+      refreshHUD();
+    }
+  }
+}
+
+function loadLocalDefaultCoupons() {
+  try {
+    const saved = localStorage.getItem('achadinhos_coupons');
+    if (saved) { couponsList = JSON.parse(saved); return; }
+  } catch {}
+  couponsList = [
+    { id: 'c1', codigo: 'MELI10CASA', loja: 'Mercado Livre', desconto: '10% OFF acima de R$ 99', nicho: 'Casa', validade: '2026-12-03' },
+    { id: 'c2', codigo: 'SHOPEEFRETE', loja: 'Shopee', desconto: 'Frete Grátis + R$ 15 OFF', nicho: 'Femininos', validade: '2026-12-02' },
+    { id: 'c3', codigo: 'TECHPRIME20', loja: 'Amazon', desconto: 'R$ 20 OFF Hardware & Tech', nicho: 'Gamer', validade: '2026-12-07' }
+  ];
+}
+
+// ============================================================================
+// 8. ATUALIZAÇÃO DO HUD (BARRA, FEED, PLACAR, CUPONS, EXPEDIENTE DE HOJE)
+// ============================================================================
+function drawPixelTrophy() {
+  const tc = document.getElementById('trophyCanvas');
+  if (!tc) return;
+  const g = tc.getContext('2d');
+  g.clearRect(0, 0, 32, 32);
+  const r = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x,y,w,h); };
+  r(8, 4, 16, 12, '#facc15');
+  r(10, 6, 4, 8, '#fef08a');
+  r(4, 6, 4, 6, '#eab308'); r(24, 6, 4, 6, '#eab308');
+  r(10, 16, 12, 3, '#eab308');
+  r(14, 19, 4, 5, '#ca8a04');
+  r(9, 24, 14, 4, '#78350f');
+  r(11, 25, 10, 2, '#facc15');
+}
+drawPixelTrophy();
+
+function refreshHUD() {
+  // Health status geral
+  const errCount = agents.filter(a => a.state === 'error').length;
+  const missCount = agents.filter(a => a.state === 'missing').length;
+  const hb = document.getElementById('healthBadge');
+  if (errCount > 0) {
+    const errNames = agents.filter(a => a.state === 'error').map(a => a.name).join(', ');
+    hb.className = 'badge badge-err';
+    hb.textContent = `🔴 ERRO: ${errNames} (CLIQUE P/ RESETAR)`;
+  } else if (missCount > 0) {
+    hb.className = 'badge badge-warn';
+    hb.textContent = `🟡 ATENÇÃO (${missCount} SUMIDO${missCount > 1 ? 'S' : ''}) — VER`;
+  } else {
+    hb.className = 'badge badge-ok';
+    hb.textContent = '🟢 TUDO RODANDO';
+  }
+
+  // KPIs
+  const todayTotal = isDemoMode ? demoStats.today : (livePayload?.statsToday?.totalOffers ?? 0);
+  const total24h = isDemoMode ? demoStats.today : (livePayload?.stats24h?.totalOffers ?? 0);
+  document.getElementById('kpiToday').textContent = todayTotal;
+  document.getElementById('kpi24h').textContent = total24h;
+
+  // Usa statsToday se > 0, senão mostra 24h (para nunca ficar tudo zerado às 04h da manhã antes das 07h)
+  const useToday = isDemoMode || todayTotal > 0;
+  const nichoMap = isDemoMode ? demoStats.byNicho : (useToday ? livePayload?.statsToday?.byNicho : livePayload?.stats24h?.byNicho) || {};
+  const lojaMap = isDemoMode ? demoStats.byLoja : (useToday ? livePayload?.statsToday?.byLoja : livePayload?.stats24h?.byLoja) || {};
+
+  // Barra inferior de lojas afiliadas
+  document.getElementById('storeBar').innerHTML = STORES_LIST.map(st => {
+    const cnt = lojaMap[st.name] || 0;
+    return `<span class="store-chip ${st.soon ? 'soon' : ''}" style="border-color:${st.color}">
+      <span style="color:${st.color};font-weight:900;">●</span> ${st.short}${st.soon ? '' : `: <b>${cnt}</b>`}
+    </span>`;
+  }).join('');
+
+  // Feed lateral
+  const feedEl = document.getElementById('feedList');
+  if (feedEvents.length === 0) {
+    feedEl.innerHTML = `<div class="feed-item">Nenhuma ação registrada ainda. Aguardando próximo ciclo...</div>`;
+  } else {
+    feedEl.innerHTML = feedEvents.slice(0, 45).map(e => {
+      const ag = agentsById[e.agente];
+      const d = new Date(e.timestamp);
+      const hhmm = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit' }).format(d);
+      const cls = e.status === 'erro' ? 'err' : e.origem === 'DEMO' ? 'demo' : 'ok';
+      return `<div class="feed-item ${cls}">
+        <div class="feed-meta">
+          <span><b>${hhmm}</b> • ${ag ? ag.name : e.agente}</span>
+          <span>${e.nicho || ''}${e.loja ? ' • ' + e.loja : ''}</span>
+        </div>
+        <div class="feed-title">${e.detalhe || e.acao}</div>
+        ${e.produto ? `<div class="feed-sub">📦 ${e.produto} ${e.preco ? '(' + e.preco + ')' : ''}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  // Funcionário do Dia
+  const contenders = agents.filter(a => a.id !== 'diego').sort((a, b) => (b.actionsToday - a.actionsToday) || (b.totalActions - a.totalActions));
+  const mvp = contenders[0];
+  if (mvp) {
+    document.getElementById('mvpName').textContent = `${mvp.name} (${mvp.role})`;
+    document.getElementById('mvpSub').textContent = `${mvp.actionsToday} ações hoje • ${mvp.totalActions} registradas no histórico`;
+  }
+
+  // Ranking de Nichos
+  const maxN = Math.max(1, ...Object.values(nichoMap));
+  const sortedNichos = Object.entries(nichoMap).sort((a, b) => b[1] - a[1]);
+  document.getElementById('nichoRanking').innerHTML = sortedNichos.map(([k, v]) => `
+    <div class="rank-row">
+      <div class="rank-head"><span><b>${k}</b></span><span>${v} oferta(s) ${useToday ? 'hoje' : '(24h)'}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.round((v / maxN) * 100)}%;background:${NICHO_COLORS[k] || '#38bdf8'}"></div></div>
+    </div>
+  `).join('');
+
+  // Ranking de Lojas
+  const maxL = Math.max(1, ...Object.values(lojaMap));
+  document.getElementById('lojaRanking').innerHTML = STORES_LIST.map(st => {
+    const v = lojaMap[st.name] || 0;
+    return `<div class="rank-row">
+      <div class="rank-head"><span>${st.name}${st.soon ? ' <i style="color:#94a3b8">(em breve)</i>' : ''}</span><span>${v}</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.round((v / maxL) * 100)}%;background:${st.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  renderCoupons();
+}
+
+function renderCoupons() {
+  const el = document.getElementById('couponsList');
+  const todayIso = getFortalezaTime().isoDate;
+  const todayMs = new Date(todayIso + 'T00:00:00').getTime();
+
+  if (!couponsList.length) {
+    el.innerHTML = `<div class="card" style="font-size:11px;color:#94a3b8;">Nenhum cupom fixado no mural ainda.</div>`;
+    return;
+  }
+
+  const sorted = [...couponsList].sort((a, b) => (a.validade || '9999').localeCompare(b.validade || '9999'));
+  el.innerHTML = sorted.map(c => {
+    const expMs = new Date((c.validade || todayIso) + 'T00:00:00').getTime();
+    const diffDays = Math.ceil((expMs - todayMs) / 86400000);
+    const isUrgent = diffDays < 3;
+    const expLabel = diffDays < 0 ? '❌ VENCIDO!' : diffDays === 0 ? '🚨 VENCE HOJE! CORRE!' : diffDays === 1 ? '🔥 VENCE AMANHÃ!' : `⏳ Vence em ${diffDays} dias (${c.validade})`;
+    return `<div class="coupon-card ${isUrgent ? 'urgent' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span class="coupon-code" onclick="navigator.clipboard?.writeText('${c.codigo}')" title="Clique para copiar">${c.codigo}</span>
+        <button class="btn" style="padding:2px 6px;" onclick="deleteCoupon('${c.id}')">🗑️</button>
+      </div>
+      <div style="color:#fff;font-weight:700;">${c.desconto}</div>
+      <div style="color:#94a3b8;font-size:10px;">🛍️ ${c.loja} • 📂 ${c.nicho}</div>
+      <div class="coupon-exp ${isUrgent ? 'urgent' : 'ok'}">${expLabel}</div>
+    </div>`;
+  }).join('');
+}
+
+async function saveCoupons() {
+  try { localStorage.setItem('achadinhos_coupons', JSON.stringify(couponsList)); } catch {}
+  const base = location.protocol === 'file:' ? 'http://127.0.0.1:4789' : '';
+  try {
+    await fetch(`${base}/api/coupons`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(couponsList)
+    });
+  } catch {}
+  renderCoupons();
+}
+
+window.deleteCoupon = (id) => {
+  couponsList = couponsList.filter(c => c.id !== id);
+  saveCoupons();
+};
+
+document.getElementById('btnAddCoupon').addEventListener('click', () => {
+  const codigo = document.getElementById('cupCode').value.trim().toUpperCase();
+  const loja = document.getElementById('cupLoja').value;
+  const nicho = document.getElementById('cupNicho').value;
+  const desconto = document.getElementById('cupDesc').value.trim();
+  const validade = document.getElementById('cupDate').value;
+  if (!codigo || !desconto || !validade) return alert('Preencha código, desconto e data de validade!');
+  couponsList.push({ id: 'cup-' + Date.now(), codigo, loja, nicho, desconto, validade, ativo: true });
+  document.getElementById('cupCode').value = '';
+  document.getElementById('cupDesc').value = '';
+  saveCoupons();
+});
+
+// ============================================================================
+// 9. INTERAÇÃO (CLIQUE NO FUNCIONÁRIO, ZOOM/PAN, TV MODE, RESUMO DO DIA)
+// ============================================================================
+let zoom = 1, panX = 0, panY = 0;
+let isDragging = false, dragStartX = 0, dragStartY = 0, movedDuringDrag = false;
+const stageWrap = document.getElementById('stageWrap');
+
+function updateTransform() {
+  const fitScale = Math.min((stageWrap.clientWidth - 24) / canvas.width, (stageWrap.clientHeight - 24) / canvas.height);
+  const baseScale = Math.max(0.5, Math.min(2.2, Math.floor(fitScale * 4) / 4));
+  canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${(baseScale * zoom).toFixed(3)})`;
+}
+window.addEventListener('resize', updateTransform);
+updateTransform();
+
+document.getElementById('btnZoomIn').onclick = () => { zoom = Math.min(2.5, zoom + 0.25); updateTransform(); };
+document.getElementById('btnZoomOut').onclick = () => { zoom = Math.max(0.6, zoom - 0.25); updateTransform(); };
+document.getElementById('btnZoomReset').onclick = () => { zoom = 1; panX = 0; panY = 0; updateTransform(); };
+
+// Suporte a gesto de pinça (pinch-to-zoom) com 2 dedos no Android e iPhone
+let lastPinchDist = null;
+stageWrap.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    if (lastPinchDist !== null) {
+      const delta = (dist - lastPinchDist) * 0.006;
+      zoom = Math.max(0.6, Math.min(3.0, zoom + delta));
+      updateTransform();
+    }
+    lastPinchDist = dist;
+  }
+}, { passive: false });
+stageWrap.addEventListener('touchend', () => { lastPinchDist = null; });
+
+stageWrap.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button')) return;
+  isDragging = true; movedDuringDrag = false;
+  dragStartX = e.clientX - panX; dragStartY = e.clientY - panY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isDragging) return;
+  const nx = e.clientX - dragStartX, ny = e.clientY - dragStartY;
+  if (Math.hypot(nx - panX, ny - panY) > 5) movedDuringDrag = true;
+  panX = nx; panY = ny;
+  updateTransform();
+});
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+canvas.addEventListener('click', (e) => {
+  if (movedDuringDrag) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+  const my = ((e.clientY - rect.top) / rect.height) * canvas.height;
+  let clicked = null;
+  for (const ag of agents) {
+    const ax = ag.x * TILE, ay = ag.y * TILE;
+    if (mx >= ax - 4 && mx <= ax + 20 && my >= ay - 6 && my <= ay + 22) {
+      clicked = ag; break;
+    }
+  }
+  if (clicked) openAgentModal(clicked);
+});
+
+function openAgentModal(ag) {
+  document.getElementById('modalAgentName').textContent = ag.name;
+  document.getElementById('modalAgentRole').textContent = ag.role;
+  document.getElementById('modalAgentDesc').textContent = ag.description;
+  document.getElementById('modalAgentRoom').textContent = ag.roomLabel;
+  document.getElementById('modalAgentHours').textContent = ag.workStart === 0 && ag.workEnd === 24 ? '24h (Nuvem / CEO)' : `${String(ag.workStart).padStart(2,'0')}h às ${String(ag.workEnd).padStart(2,'0')}h`;
+  document.getElementById('modalAgentCounts').textContent = `${ag.actionsToday} hoje / ${ag.totalActions} histórico`;
+  document.getElementById('modalAgentLast').textContent = ag.lastActionText || 'Sem registros ainda';
+  document.getElementById('modalAgentSources').textContent = ag.sources;
+  document.getElementById('modalAgentDest').textContent = ag.destinations;
+  document.getElementById('modalAgentErrors').textContent = ag.errorsRecent.length
+    ? ag.errorsRecent.map(e => `• ${e.detalhe}`).join('\n')
+    : 'Nenhum erro recente! ✅';
+
+  const stLabels = {
+    typing: '⌨️ Digitando', monitoring: '📡 Monitorando telões', converting: '⚡ Convertendo link',
+    sending: '📦 Enviando oferta', idle: '☕ Na Copa (ocioso)', sleeping: '😴 Dormindo (fora do expediente)',
+    missing: '⚠️ Sumido (sem sinal)', error: '🚨 COM ERRO', celebrating: '🎉 Comemorando!'
+  };
+  document.getElementById('modalAgentStatus').innerHTML = `<span class="badge ${ag.state === 'error' ? 'badge-err' : ag.state === 'missing' ? 'badge-warn' : 'badge-ok'}">${stLabels[ag.state] || ag.state}</span>`;
+
+  const pc = document.getElementById('modalPortrait');
+  const pctx = pc.getContext('2d');
+  pctx.imageSmoothingEnabled = false;
+  pctx.clearRect(0, 0, 16, 16);
+  drawPixelAgent(pctx, { ...ag, path: [], state: 'typing' }, 0, 0, 1, 0);
+
+  document.getElementById('btnModalResetOnly').onclick = () => resetAgentOneClick(ag.id, false);
+  document.getElementById('btnModalResetCloud').onclick = () => resetAgentOneClick(ag.id, true);
+
+  document.getElementById('agentModal').classList.add('open');
+}
+
+async function resetAgentOneClick(agentId, retriggerCloud = false) {
+  const ag = agentsById[agentId];
+  if (!ag) return;
+
+  const isStaticCloud = location.protocol !== 'file:' && !(location.hostname === '127.0.0.1' || location.hostname === 'localhost' || /^10\.|^192\.168\.|^172\./.test(location.hostname));
+  if (isDemoMode || isStaticCloud) {
+    ag.state = 'celebrating';
+    ag.stateTimer = 4.5;
+    ag.speech = isStaticCloud ? 'Reset visual aplicado! ✅ (Para re-disparo direto, use no PC/Wi-Fi)' : 'Resetado no Modo DEMO! ✅';
+    ag.speechTimer = 4.5;
+    ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+    spawnParticles(ag.x * TILE + 8, ag.y * TILE, '#4ade80', 12, 'confetti');
+    play8BitSound('celebrate');
+    closeModal('alertsModal');
+    closeModal('agentModal');
+    refreshHUD();
+    return;
+  }
+
+  const base = location.protocol === 'file:' ? 'http://127.0.0.1:4789' : '';
+  try {
+    const res = await fetch(`${base}/api/reset-agent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentId, retriggerCloud })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      ag.state = 'celebrating';
+      ag.stateTimer = 4.5;
+      ag.speech = retriggerCloud ? 'Re-disparado na nuvem! 🚀' : 'Resetado e de volta! ✅';
+      ag.speechTimer = 5;
+      ag.path = findPath(ag.x, ag.y, ag.deskTile.x, ag.deskTile.y);
+      spawnParticles(ag.x * TILE + 8, ag.y * TILE, '#4ade80', 14, 'confetti');
+      play8BitSound('celebrate');
+      closeModal('alertsModal');
+      closeModal('agentModal');
+      pollServer(base, false);
+    }
+  } catch {
+    alert('Não foi possível falar com o servidor local (http://127.0.0.1:4789). Verifique se office-server.mjs está rodando.');
+  }
+}
+
+function openAlertsModal() {
+  const body = document.getElementById('alertsModalBody');
+  const problemAgents = agents.filter(a => a.state === 'error' || a.state === 'missing');
+  const listToShow = problemAgents.length > 0 ? problemAgents : agents.filter(a => a.id !== 'diego');
+
+  let headerNote = problemAgents.length > 0
+    ? `<div style="font-size:12px;color:#fde047;margin-bottom:4px;">⚠️ <b>${problemAgents.length} agente(s)</b> precisando de atenção agora. Clique abaixo para resetar ou re-disparar na nuvem:</div>`
+    : `<div style="font-size:12px;color:#86efac;margin-bottom:4px;">🟢 Nenhum agente com erro agora! Você também pode resetar ou re-disparar manualmente qualquer funcionário abaixo:</div>`;
+
+  body.innerHTML = headerNote + listToShow.map(ag => {
+    const isErr = ag.state === 'error';
+    const isMiss = ag.state === 'missing';
+    const lastErr = ag.errorsRecent.length ? ag.errorsRecent[ag.errorsRecent.length - 1].detalhe : ag.lastActionText;
+    return `<div class="card" style="border-color:${isErr ? '#ef4444' : isMiss ? '#eab308' : '#2c3d63'};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:13px;font-weight:900;color:#fff;">${isErr ? '🔴' : isMiss ? '🟡' : '🟢'} ${ag.name} <span style="color:#7dd3fc;font-weight:700;">— ${ag.role}</span></div>
+          <div style="font-size:11px;color:${isErr ? '#fca5a5' : '#cbd5e1'};margin-top:3px;">${lastErr || 'Sem ocorrências'}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-warn" onclick="resetAgentOneClick('${ag.id}', false)">🔄 Resetar (1 Clique)</button>
+          <button class="btn btn-accent" onclick="resetAgentOneClick('${ag.id}', true)">🚀 Re-disparar Nuvem</button>
+          <button class="btn" onclick="closeModal('alertsModal');openAgentModal(agentsById['${ag.id}'])">📄 Ficha</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('alertsModal').classList.add('open');
+}
+
+document.getElementById('healthBadge').addEventListener('click', openAlertsModal);
+window.resetAgentOneClick = resetAgentOneClick;
+window.openAgentModal = openAgentModal;
+window.agentsById = agentsById;
+
+window.closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+// Tabs laterais
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Botões da barra superior
+document.getElementById('btnSound').onclick = function() {
+  soundEnabled = !soundEnabled;
+  this.textContent = soundEnabled ? '🔊 Som 8-bit' : '🔇 Som 8-bit';
+  if (soundEnabled) play8BitSound('send');
+};
+
+document.getElementById('btnModeToggle').onclick = () => {
+  if (isDemoMode) {
+    forceDemoUser = false;
+    setMode(false);
+    const isLocal = location.protocol === 'file:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost' || /^10\.|^192\.168\.|^172\./.test(location.hostname);
+    if (isLocal) pollServer(location.protocol === 'file:' ? 'http://127.0.0.1:4789' : '', false);
+    else pollStaticJson(false);
+  } else {
+    forceDemoUser = true;
+    setMode(true);
+    emitDemoEvent();
+  }
+};
+
+document.getElementById('btnLighting').onclick = function() {
+  const order = ['real', 'day', 'night'];
+  lightingMode = order[(order.indexOf(lightingMode) + 1) % order.length];
+  const labels = { real: '🌓 Luz: Real', day: '☀️ Luz: Dia', night: '🌙 Luz: Noite' };
+  this.textContent = labels[lightingMode];
+};
+
+document.getElementById('btnTvMode').onclick = () => {
+  document.body.classList.toggle('tv-mode');
+  if (document.body.classList.contains('tv-mode') && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  setTimeout(updateTransform, 150);
+};
+
+document.getElementById('btnSummary').onclick = () => {
+  const ft = getFortalezaTime();
+  const modeLabel = isDemoMode ? 'MODO DEMO (Simulado)' : 'DADOS REAIS AO VIVO';
+  const todayTotal = isDemoMode ? demoStats.today : (livePayload?.statsToday?.totalOffers ?? 0);
+  const total24h = isDemoMode ? demoStats.today : (livePayload?.stats24h?.totalOffers ?? 0);
+  const nichoMap = isDemoMode ? demoStats.byNicho : (todayTotal > 0 ? livePayload?.statsToday?.byNicho : livePayload?.stats24h?.byNicho) || {};
+  const lojaMap = isDemoMode ? demoStats.byLoja : (todayTotal > 0 ? livePayload?.statsToday?.byLoja : livePayload?.stats24h?.byLoja) || {};
+  const mvp = [...agents].filter(a => a.id !== 'diego').sort((a,b) => (b.actionsToday - a.actionsToday) || (b.totalActions - a.totalActions))[0];
+
+  const txt = [
+    `🏢 EXPEDIENTE — ACHADINHOS - AGENTES (${ft.dateStr} ${ft.timeStr} Fortaleza)`,
+    `📡 Origem: ${modeLabel}`,
+    `📦 Ofertas enviadas hoje: ${todayTotal} | Últimas 24h: ${total24h}`,
+    `🏆 Funcionário do Dia: ${mvp ? mvp.name + ' — ' + mvp.role : '—'}`,
+    ``,
+    `📊 POR NICHO:`,
+    ...Object.entries(nichoMap).map(([k,v]) => `  • ${k}: ${v}`),
+    ``,
+    `🛍️ POR LOJA:`,
+    ...Object.entries(lojaMap).filter(([,v]) => v > 0).map(([k,v]) => `  • ${k}: ${v}`),
+    ``,
+    `🎟️ CUPONS NO MURAL (${couponsList.length}):`,
+    ...couponsList.map(c => `  • [${c.codigo}] ${c.loja} — ${c.desconto} (até ${c.validade})`)
+  ].join('\n');
+
+  document.getElementById('summaryText').value = txt;
+  document.getElementById('summaryModal').classList.add('open');
+};
+
+document.getElementById('btnCopySummary').onclick = function() {
+  const ta = document.getElementById('summaryText');
+  ta.select();
+  navigator.clipboard?.writeText(ta.value);
+  this.textContent = '✅ Copiado!';
+  setTimeout(() => this.textContent = '📋 Copiar Resumo', 1800);
+};
+
+// Inicialização
+connectRealTimeBackend();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
